@@ -11,7 +11,7 @@ in `../3d_design/`; where the two meet (board size, mounting holes, battery posi
 | Perfboard | v1.0 first layout (board cut to 24x26 holes) | Never built | `perfboard/v1.0_first_layout/` |
 | Perfboard | **v2.0 as built** | **Built - this is what the robot runs on now** | `perfboard/v2.0_as_built/` |
 | PCB | v1.0 | Designed and checked, never ordered (superseded by v1.1) | `pcb/v1.0/` |
-| PCB | **v1.1** = v1.0 + logos + battery solder pads | **Current. Designed and checked, NOT ordered yet** | `pcb/v1.1/` |
+| PCB | **v1.1** = v1.0 + logos + battery solder pads + battery-voltage divider | **Current. Designed and checked, NOT ordered yet** | `pcb/v1.1/` |
 | Generator scripts | - | Source for everything above | `tools/` |
 
 ## Perfboard v2.0 - as built (`perfboard/v2.0_as_built/`)
@@ -57,8 +57,8 @@ notices and XT60 silk at the board edge, which is intentional overhang); indepen
 
 ## PCB v1.1 (`pcb/v1.1/`) - current, not ordered yet
 
-PCB v1.0 with two changes. Everything else in the v1.0 section above still applies (motor XT60s, order settings,
-hole positions); `compare_with_v1.0.py` proves that copper, mask and drills changed only in the battery corner.
+PCB v1.0 with three changes. Everything else in the v1.0 section above still applies (motor XT60s, order settings,
+hole positions); `compare_with_v1.0.py` proves that copper, mask and drills changed only in the battery corner and the divider area.
 
 1. **Logos** on the top silkscreen, placed where they stay visible when the roof is opened and every module is
    plugged in, plus a raspberry marking where the Pi goes.
@@ -72,6 +72,17 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
    Use 18 AWG silicone wire,
    tin the pad and the wire first, and tie the wires down near the board: a surface pad can be torn off if the
    wire is yanked.
+3. **Battery-voltage divider on ADS1115 A1** (R1, R2, C3). The MP1484EN regulators that replace the burned MP1584s
+   need at least ~7 V in, so the code has to know when the 2S pack gets low.
+   BAT+ - R1 20k - A1 - R2 10k - GND, plus C3 100 nF from A1 to GND (smooths motor noise). A1 = battery / 3:
+   8.4 V -> 2.80 V, 7.0 V -> 2.33 V, 6.0 V -> 2.00 V, inside the gain-1 range and below 3.3 V; it draws 0.28 mA
+   all the time (about 0.1 % of a 2500 mAh pack per hour). **In the code: `battery_volts = A1_volts * 3`**
+   (calibrate once against a multimeter: 1 % resistors give up to ~1.5 % error). Stop the robot below ~7.0 V.
+   All three are through-hole, in the free strip at the right edge between the soil socket and the servo
+   regulator: R1 and R2 stand vertically (x 64.6 and 67.9, y 48.84-59.0), C3 at x 58.8 (y 48.84-51.34). The sense
+   line runs on the bottom straight down from A1 and right along y 48.84 under the ADS1115 module; R1 takes BAT+
+   from the BAT+ bottom track at y 59. Eight ground stitching vias in the way were removed. Script:
+   `tools/pcb_v1.1/battery_divider.py`.
 
 | Logo | Size | Where (mm from the top-left corner, parts side) |
 |---|---|---|
@@ -96,14 +107,16 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 - `logos/`: the source pictures (ANKU, BILSEM, Raspberry Pi) and the one-colour tarlAI SVGs the script reads.
 - `fabrication/tarlAI_pcb_v1.1_gerbers.zip`: upload as-is, same order settings as v1.0.
 - `images/tarlAI_pcb_v1.1_preview.png`: drawn from the Gerber files (top and bottom). The copper connection map of
-  v1.0 (`pcb/v1.0/images/`) still applies, except that the battery XT60 is now the 2 pads.
+  v1.0 (`pcb/v1.0/images/`) still applies, except that the battery XT60 is now the 2 pads and A1 now goes to the
+  divider.
 
-Checks passed on the final v1.1 files: KiCad DRC 0 errors / 0 unconnected pads (only the 18 library-path notices;
-the XT60 silk-at-edge warnings left with the battery XT60); `verify_pcb.py` no problems (95 pads, 20 nets);
-`gerber_check.py` all 20 nets found in the Gerber copper, no extra connections; drill hits 306 plated = 99 pads +
-207 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
-battery corner (outside it only ground-pour edges moved by < 0.1 mm, from KiCad 7.0.11 refilling the pour).
-The copper connection map in `pcb/v1.0/images/` is still right for every part except the battery connector.
+Checks passed on the final v1.1 files: KiCad DRC 0 errors / 0 unconnected pads (only the 21 library-path notices;
+the XT60 silk-at-edge warnings left with the battery XT60); `verify_pcb.py` no problems (101 pads, 21 nets);
+`gerber_check.py` all 21 nets found in the Gerber copper, no extra connections; drill hits 304 plated = 105 pads +
+199 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
+battery corner and the two divider boxes (outside them only ground-pour edges moved by < 0.1 mm, from KiCad 7.0.11
+refilling the pour). The copper connection map in `pcb/v1.0/images/` is still right for every part except the
+battery connector and the new divider.
 
 ## Open items (pick up here)
 
@@ -113,7 +126,7 @@ The copper connection map in `pcb/v1.0/images/` is still right for every part ex
    `tools/pcb_v1.1/add_logos.py` pointed at it). Also check the module is at most ~12.5 mm wide: U3 and U4 sit
    12.5 mm apart.
 2. **Expansion headers (undecided).** Proposed for the PCB because it can only be ordered once: 2-3 I2C headers,
-   ADS1115 A1-A3 analog headers with optional 5 V divider resistors, a battery-voltage divider on an ADS input,
+   ADS1115 A2-A3 analog headers with optional 5 V divider resistors (A1 is now the battery divider),
    a GPIO header (GPIO4/5/6/13/17/19/22/26/27 + 3V3/5V/GND, with a 4.7 k pull-up spot on GPIO4 for 1-Wire),
    a UART header (GPIO14/15) for GPS or LiDAR, a 4th servo header, a battery fuse, a shutdown button and a
    status LED. PCBWay prices up to 100 x 100 mm the same, so the board could grow to 100 mm wide if the chassis
@@ -147,8 +160,9 @@ re-running.
   so DRC runs through `pcbnew.WriteDRCReport`), plus `potrace`, `librsvg2-bin`, `gerbv` and the Python packages
   `opencv-python-headless shapely scipy`. Paths are relative; run from that folder, in this order:
   1. `battery_pads.py`: v1.0 board -> v1.1 board, battery XT60 replaced by 2 solder pads, pours refilled.
-  2. `add_logos.py`: logos on the top silkscreen of the v1.1 board.
-  3. `export.sh`: Gerbers + drill zip.
-  4. Checks: `compare_with_v1.0.py`, `verify_pcb.py ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb`,
+  2. `battery_divider.py`: R1/R2/C3 battery divider on ADS1115 A1 (needs the `kicad-footprints` apt package).
+  3. `add_logos.py`: logos on the top silkscreen of the v1.1 board.
+  4. `export.sh`: Gerbers + drill zip.
+  5. Checks: `compare_with_v1.0.py`, `verify_pcb.py ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb`,
      `gerber_check.py` (also counts drill hits), and DRC.
-  5. `render_preview.py`: the preview picture.
+  6. `render_preview.py`: the preview picture.

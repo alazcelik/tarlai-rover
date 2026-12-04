@@ -1,7 +1,8 @@
 """Prove what v1.1 changed compared with v1.0, from the fab files themselves:
   - silkscreen: changed on purpose (logos, raspberry, battery pad labels), not checked here;
-  - copper, solder mask, board outline and drill holes: every difference must lie inside the battery corner,
-    where the XT60 was replaced by 2 solder pads. Outside that box the only thing allowed is an edge of the
+  - copper, solder mask, board outline and drill holes: every difference must lie inside the changed areas,
+    where the XT60 was replaced by 2 solder pads, or inside the 2 boxes of the battery divider (the sense line
+    from ADS1115 A1 and the R1/R2/C3 area at the right edge). Outside that box the only thing allowed is an edge of the
     ground pour moving by less than 0.1 mm: the KiCad here (7.0.11) cuts the round clearances around pads into
     slightly different straight segments than the KiCad that made v1.0 when it refills the pour. Any real change
     outside the box (a track, pad, via or pour area appearing or disappearing) fails the check.
@@ -14,8 +15,12 @@ from PIL import Image
 PCB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pcb')
 ZIPS = {'v1.0': (os.path.join(PCB, 'v1.0', 'fabrication', 'tarlAI_pcb_v1.0_gerbers.zip'), 'tarlAI_v1-'),
         'v1.1': (os.path.join(PCB, 'v1.1', 'fabrication', 'tarlAI_pcb_v1.1_gerbers.zip'), 'tarlAI_v1.1-')}
-# the battery corner in board mm (from the top-left corner): old XT60 outline (x 41.6-58.1, y 81.45-100) + margin
-BOX = (40.5, 80.5, 59.5, 100.1)
+# changed areas in board mm (from the top-left corner). Battery corner: old XT60 outline (x 41.6-58.1, y 81.45-100) + margin
+BOXES = [(40.5, 80.5, 59.5, 100.1),
+         (33.0, 39.0, 57.5, 50.5),     # divider sense line: down from A1 (34.58, 40), along y 48.84
+         (56.0, 46.5, 70.1, 61.0)]     # divider parts R1, R2, C3 and the BAT+ spur along y 59
+def in_boxes(x, y):
+    return any((x >= b[0]) & (x <= b[2]) & (y >= b[1]) & (y <= b[3]) for b in BOXES)
 DPI = 600
 PX = DPI / 25.4
 EDGE_LEFT, EDGE_TOP = -0.05, -0.05     # images start at the outer side of the 0.1 mm outline line
@@ -47,7 +52,7 @@ with tempfile.TemporaryDirectory() as t:
             bad.append(f'{layer}: picture sizes differ {a.shape} {b.shape}'); continue
         ys, xs = np.nonzero(a != b)
         xmm, ymm = xs / PX + EDGE_LEFT, ys / PX + EDGE_TOP
-        outside = ~((xmm >= BOX[0]) & (xmm <= BOX[2]) & (ymm >= BOX[1]) & (ymm <= BOX[3]))
+        outside = ~np.logical_or.reduce([(xmm >= b[0]) & (xmm <= b[2]) & (ymm >= b[1]) & (ymm <= b[3]) for b in BOXES])
         # outside the box, a changed pixel is fine only if it sits within TOL pixels of a v1.0 copper edge
         edge = ndimage.binary_dilation(a, iterations=TOL) & ~ndimage.binary_erosion(a, iterations=TOL)
         on_edge = edge[ys, xs]
@@ -58,10 +63,10 @@ with tempfile.TemporaryDirectory() as t:
             where = f'changed area x {xmm.min():.1f}-{xmm.max():.1f}, y {ymm.min():.1f}-{ymm.max():.1f} mm'
         else:
             where = 'identical'
-        print(f'{layer:15s} {where}; outside the battery corner: {n_shift} edge pixels moved < 0.1 mm, '
+        print(f'{layer:15s} {where}; outside the changed areas: {n_shift} edge pixels moved < 0.1 mm, '
               f'{n_out} real changes')
         if n_out:
-            bad.append(f'{layer}: {n_out} pixels really changed outside the battery corner, e.g. at '
+            bad.append(f'{layer}: {n_out} pixels really changed outside the changed areas, e.g. at '
                        f'({xmm[outside][0]:.2f}, {ymm[outside][0]:.2f}) mm')
 
     def holes(v, n):
@@ -78,13 +83,13 @@ with tempfile.TemporaryDirectory() as t:
     for n in ('PTH.drl', 'NPTH.drl'):
         a, b = holes('v1.0', n), holes('v1.1', n)
         gone, new = a - b, b - a
-        inside = lambda h: BOX[0] <= h[0] <= BOX[2] and BOX[1] <= h[1] <= BOX[3]
+        inside = lambda h: in_boxes(h[0], h[1])
         stray = [h for h in gone | new if not inside(h)]
-        print(f'{n:15s} removed {len(gone)}, added {len(new)} holes; outside the battery corner: {len(stray)}')
+        print(f'{n:15s} removed {len(gone)}, added {len(new)} holes; outside the changed areas: {len(stray)}')
         for h in sorted(gone): print(f'    removed  x {h[0]:6.2f} y {h[1]:6.2f}  drill {h[2]} mm')
         for h in sorted(new): print(f'    added    x {h[0]:6.2f} y {h[1]:6.2f}  drill {h[2]} mm')
         if stray:
-            bad.append(f'{n}: holes changed outside the battery corner: {stray}')
+            bad.append(f'{n}: holes changed outside the changed areas: {stray}')
 
-print('ALL COPPER / MASK / DRILL CHANGES ARE INSIDE THE BATTERY CORNER' if not bad else 'PROBLEM:\n' + '\n'.join(bad))
+print('ALL COPPER / MASK / DRILL CHANGES ARE INSIDE THE CHANGED AREAS' if not bad else 'PROBLEM:\n' + '\n'.join(bad))
 sys.exit(1 if bad else 0)
