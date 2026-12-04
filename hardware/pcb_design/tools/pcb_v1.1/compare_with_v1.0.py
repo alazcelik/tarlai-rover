@@ -1,27 +1,85 @@
-"""Prove that v1.1 only changes silkscreen: every copper, solder-mask, outline and drill file must be identical to
-v1.0 once the header comments (file name, date, KiCad version) are ignored. Run from this folder after export.sh."""
-import os, zipfile, sys
+"""Prove what v1.1 changed compared with v1.0, from the fab files themselves:
+  - silkscreen: changed on purpose (logos, raspberry, battery pad labels), not checked here;
+  - copper, solder mask, board outline and drill holes: every difference must lie inside the battery corner,
+    where the XT60 was replaced by 2 solder pads. Outside that box the only thing allowed is an edge of the
+    ground pour moving by less than 0.1 mm: the KiCad here (7.0.11) cuts the round clearances around pads into
+    slightly different straight segments than the KiCad that made v1.0 when it refills the pour. Any real change
+    outside the box (a track, pad, via or pour area appearing or disappearing) fails the check.
+Run from this folder after export.sh. Needs gerbv, numpy, Pillow."""
+import os, re, subprocess, sys, tempfile, zipfile
+import numpy as np
+from scipy import ndimage
+from PIL import Image
 
 PCB = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'pcb')
-old = zipfile.ZipFile(os.path.join(PCB, 'v1.0', 'fabrication', 'tarlAI_pcb_v1.0_gerbers.zip'))
-new = zipfile.ZipFile(os.path.join(PCB, 'v1.1', 'fabrication', 'tarlAI_pcb_v1.1_gerbers.zip'))
+ZIPS = {'v1.0': (os.path.join(PCB, 'v1.0', 'fabrication', 'tarlAI_pcb_v1.0_gerbers.zip'), 'tarlAI_v1-'),
+        'v1.1': (os.path.join(PCB, 'v1.1', 'fabrication', 'tarlAI_pcb_v1.1_gerbers.zip'), 'tarlAI_v1.1-')}
+# the battery corner in board mm (from the top-left corner): old XT60 outline (x 41.6-58.1, y 81.45-100) + margin
+BOX = (40.5, 80.5, 59.5, 100.1)
+DPI = 600
+PX = DPI / 25.4
+EDGE_LEFT, EDGE_TOP = -0.05, -0.05     # images start at the outer side of the 0.1 mm outline line
+TOL = 2                                # pixels (2 px at 600 dpi = 0.085 mm): allowed edge movement outside the box
 
-
-def body(z, name):
-    """File content without comment lines: G04 (Gerber comment) and ; (Excellon comment)."""
-    lines = z.read(name).decode().splitlines()
-    return [l for l in lines if not l.startswith(('G04', ';'))]
-
-
-SAME = ['B_Cu.gbl', 'F_Cu.gtl', 'B_Mask.gbs', 'F_Mask.gts', 'Edge_Cuts.gm1', 'PTH.drl', 'NPTH.drl']
 bad = []
-for layer in SAME:
-    a, b = body(old, 'tarlAI_v1-' + layer), body(new, 'tarlAI_v1.1-' + layer)
-    same = a == b
-    print(f'{layer:15s} {"identical" if same else "DIFFERENT"}  ({len(b)} lines)')
-    if not same:
-        bad.append(layer)
-for layer in ('F_Silkscreen.gto', 'B_Silkscreen.gbo'):
-    print(f'{layer:15s} changed on purpose ({len(old.read("tarlAI_v1-" + layer))} -> {len(new.read("tarlAI_v1.1-" + layer))} bytes)')
-print('ONLY SILKSCREEN CHANGED' if not bad else f'PROBLEM: {bad} changed')
+with tempfile.TemporaryDirectory() as t:
+    files = {}
+    for v, (z, prefix) in ZIPS.items():
+        d = os.path.join(t, v); zipfile.ZipFile(z).extractall(d)
+        files[v] = lambda n, d=d, prefix=prefix: os.path.join(d, prefix + n)
+
+    for layer in ('F_Cu.gtl', 'B_Cu.gbl', 'F_Mask.gts', 'B_Mask.gbs', 'Edge_Cuts.gm1'):
+        img = {}
+        for v in ZIPS:
+            png = os.path.join(t, f'{v}_{layer}.png')
+            # draw the outline (invisible) in every image so all images share the same frame
+            subprocess.run(['gerbv', '-x', 'png', '-D', str(DPI), '-B', '0', '-o', png, '-b', '#000000',
+                            '-f', '#ffffffff', files[v](layer), '-f', '#00000000', files[v]('Edge_Cuts.gm1')],
+                           check=True, capture_output=True)
+            img[v] = np.array(Image.open(png).convert('L')) > 128
+        a, b = img['v1.0'], img['v1.1']
+        if a.shape != b.shape:
+            bad.append(f'{layer}: image size changed {a.shape} -> {b.shape}'); continue
+        ys, xs = np.nonzero(a != b)
+        xmm, ymm = xs / PX + EDGE_LEFT, ys / PX + EDGE_TOP
+        outside = ~((xmm >= BOX[0]) & (xmm <= BOX[2]) & (ymm >= BOX[1]) & (ymm <= BOX[3]))
+        # outside the box, a changed pixel is fine only if it sits within TOL pixels of a v1.0 copper edge
+        edge = ndimage.binary_dilation(a, iterations=TOL) & ~ndimage.binary_erosion(a, iterations=TOL)
+        on_edge = edge[ys, xs]
+        n_shift = int((outside & on_edge).sum())
+        outside = outside & ~on_edge
+        n_out = int(outside.sum())
+        if len(xs):
+            where = f'changed area x {xmm.min():.1f}-{xmm.max():.1f}, y {ymm.min():.1f}-{ymm.max():.1f} mm'
+        else:
+            where = 'identical'
+        print(f'{layer:15s} {where}; outside the battery corner: {n_shift} edge pixels moved < 0.1 mm, '
+              f'{n_out} real changes')
+        if n_out:
+            bad.append(f'{layer}: {n_out} pixels really changed outside the battery corner, e.g. at '
+                       f'({xmm[outside][0]:.2f}, {ymm[outside][0]:.2f}) mm')
+
+    def holes(v, n):
+        out = set()
+        tool, sizes = None, {}
+        for l in open(files[v](n)):
+            m = re.match(r'^T(\d+)C([\d.]+)', l)
+            if m: sizes[m.group(1)] = float(m.group(2)); continue
+            m = re.match(r'^T(\d+)$', l.strip())
+            if m: tool = m.group(1); continue
+            m = re.match(r'^X(-?[\d.]+)Y(-?[\d.]+)', l)
+            if m: out.add((round(float(m.group(1)) - 100, 3), round(-float(m.group(2)) - 50, 3), sizes.get(tool)))
+        return out
+    for n in ('PTH.drl', 'NPTH.drl'):
+        a, b = holes('v1.0', n), holes('v1.1', n)
+        gone, new = a - b, b - a
+        inside = lambda h: BOX[0] <= h[0] <= BOX[2] and BOX[1] <= h[1] <= BOX[3]
+        stray = [h for h in gone | new if not inside(h)]
+        print(f'{n:15s} removed {len(gone)}, added {len(new)} holes; outside the battery corner: {len(stray)}')
+        for h in sorted(gone): print(f'    removed  x {h[0]:6.2f} y {h[1]:6.2f}  drill {h[2]} mm')
+        for h in sorted(new): print(f'    added    x {h[0]:6.2f} y {h[1]:6.2f}  drill {h[2]} mm')
+        if stray:
+            bad.append(f'{n}: holes changed outside the battery corner: {stray}')
+
+print('ALL COPPER / MASK / DRILL CHANGES ARE INSIDE THE BATTERY CORNER' if not bad else 'PROBLEM:\n' + '\n'.join(bad))
 sys.exit(1 if bad else 0)
