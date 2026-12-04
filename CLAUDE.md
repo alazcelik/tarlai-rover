@@ -175,3 +175,9 @@ Every hardware design is in `hardware/`, versioned, split into two areas that ar
 
 Each area has its own `CLAUDE.md` with scope rules. Where they meet (board outline, mounting holes, battery
 position) is in `hardware/README.md` -> "Shared interface". The PCB keeps exactly the pin map above.
+
+## Project memory
+
+Who the owner is, how they like to work, how the project got here and which mistakes not to repeat:
+
+@PROJECT_MEMORY.md
