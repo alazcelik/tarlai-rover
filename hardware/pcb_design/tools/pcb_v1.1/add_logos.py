@@ -85,9 +85,9 @@ def mask_tarlai():
 # These are the only top-side spots that stay visible with the Pi, TB6612, ADS1115 and regulators plugged in.
 SPOTS = [
     # name,   mask,         free box x0, y0, x1, y1                 what is around it
-    ('ANKU',   mask_anku,   (1.3, 61.4, 18.9, 79.3)),   # left middle: under TB6612, left of the servo labels, above MOTOR LEFT
+    ('tarlAI', mask_tarlai, (1.3, 61.4, 18.9, 79.3)),   # left middle: under TB6612, left of the servo labels, above MOTOR LEFT
     ('BILSEM', mask_bilsem, (55.9, 47.4, 68.9, 59.5)),  # right: under the soil socket, right of the ADS1115 body, above 5V SERVOS
-    ('tarlAI', mask_tarlai, (58.6, 80.9, 69.3, 93.0)),  # bottom right: beside the battery XT60, above the corner screw hole
+    ('ANKU',   mask_anku,   (58.6, 80.9, 69.3, 93.0)),  # bottom right: beside the battery XT60, above the corner screw hole
 ]
 
 
@@ -214,7 +214,7 @@ for name, make, box in SPOTS:
 for d in list(board.GetDrawings()):
     if d.GetClass() == 'PCB_TEXT':
         if d.GetLayer() == pcbnew.F_SilkS and d.GetText() in OLD_TEXT:
-            board.Remove(d)                                  # its spot is now the ANKU logo
+            board.Remove(d)                                  # its spot is now the tarlAI logo
         elif d.GetLayer() == pcbnew.B_SilkS and 'rover board v1' in d.GetText():
             d.SetText('tarlAI rover board v1.1 - all through-hole')
 

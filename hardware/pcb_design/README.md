@@ -64,15 +64,16 @@ identical to v1.0 line for line (`compare_with_v1.0.py`), so everything in the v
 
 | Logo | Size | Where (mm from the top-left corner, parts side) |
 |---|---|---|
-| ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 16.9 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
+| tarlAI leaf + name | 13.5 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
 | Yasemin Karakaya Bilim ve Sanat Merkezi | 12.1 x 12.1 mm | right, under the soil sensor socket |
-| tarlAI leaf + name | 9.2 x 12.1 mm | bottom right, beside the battery XT60 |
+| ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 10.7 x 11.4 mm | bottom right, beside the battery XT60 |
 
 - Silkscreen is one colour (white), so each logo is a black/white version: ANKU's blue becomes bare board and its
   gold/white becomes ink; BILSEM's black background becomes bare board and every coloured part becomes ink; the
   tarlAI leaf is the one-colour mark from `branding/` (branch `main-p45r2q`), veins cut out of the leaf.
-- At these sizes the fab's 0.15 mm minimum line is the limit: the emblems, "ANKU", the figures, stars and "tarlAI"
-  print clearly; the small ring lettering of the two school logos and the years (1996 / 1994) will be blurry.
+- At these sizes the fab's 0.15 mm minimum line is the limit: the tarlAI leaf and name, the ANKU emblem and the
+  BILSEM figures and stars print clearly; the ring lettering of both school logos, the years (1996 / 1994) and the
+  word "ANKU" on its ribbon are too small to read (ANKU swapped to the smallest spot at the owner's request).
 - 29 ground stitching vias (0.4 mm holes) sit under the logos and show as small dots. Left in on purpose, so the
   copper stays exactly as checked.
 - Bottom silkscreen text now says v1.1.
