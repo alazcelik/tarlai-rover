@@ -33,11 +33,17 @@ hole positions are for the old plate, not the PCB, but it shows how holes were a
 
 ## Open items (pick up here)
 
-1. **Make the board fit.** The floor behind the 2 x 18650 holder is about 8.2 x 7.3 cm and the PCB is 7 x 10 cm,
-   so it does not fit there. Decide where the battery holder goes instead (under the board on standoffs, or on
-   the roof) and write the decision into `../README.md` -> "Shared interface".
+1. ~~**Make the board fit.**~~ **Done (2026-12):** the battery holder lies flat on the floor and the PCB sits
+   above it on 23.5 mm screw posts, XT60 edge toward the cockpit, Pi end toward the rear door. Details and the
+   height limits the PCB must keep are in `../README.md` -> "Shared interface". Checked with
+   `tools/chassis/battery_stack_check.py` (no overlaps with any v1.1 part); drawing in
+   `chassis/battery_stack_v1.1.png`. **Before printing posts, measure the real holder: it must be at most
+   21 mm tall** (and about 80 x 42 mm). The fit is tight (about 1 mm at the Pi end under the rear roof tabs and
+   at the XT60 plugs under the cockpit slope).
 2. **Screw posts for the PCB.** The base has none yet. Hole positions and the 5.5 mm keep-out are in
-   `../README.md`. Leave clear space at the board's XT60 edge for plugs and cables.
+   `../README.md`. Post height 23.5 mm; centres in the chassis frame at x = 10.5 / 73.5 and
+   z = -36.5 / 26.0 (see `battery_stack_check.py`). Also add low guide rails for the battery holder
+   (x 21 ... 63, z -20 ... 60) so it can slide out through the rear door. Leave clear space at the board's XT60 edge for plugs and cables.
 3. **Tell the PCB chat how much room there is.** The PCB could grow to 100 mm wide at the same price if the
    chassis allows it. Measure the free floor area once the battery position is decided and record it in
    `../README.md`.
@@ -47,6 +53,6 @@ hole positions are for the old plate, not the PCB, but it shows how holes were a
 The scripts were run in a Linux container with absolute paths under `/home/claude/work/`; adjust paths before
 re-running.
 
-- `tools/chassis/`: trimesh + manifold3d mesh edits (`build*.py`, `retext*.py`, `ptmount.py`), Orbitron fonts
+- `tools/chassis/`: `battery_stack_check.py` (battery / PCB fit check, open item 1), trimesh + manifold3d mesh edits (`build*.py`, `retext*.py`, `ptmount.py`), Orbitron fonts
   for the text, `verify*.py` for mesh checks, `render.py` / `sideview.py` for preview images.
 - `tools/motherboard_3d_printed/`: the abandoned printed-board generator (OpenSCAD output via `scad.py`).
