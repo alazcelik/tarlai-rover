@@ -127,30 +127,52 @@ connectors (now XT30s) and the new divider.
 
 ## Open items (pick up here)
 
-1. **Before ordering the PCB: measure an MP1584 module.** The footprint assumes pad centres 7.62 mm apart
-   (IN+ to IN-) and 15.24 mm from the IN pair to the OUT pair. If it is more than ~0.5 mm off, fix
-   `mp()` in `tools/pcb_v1.0/fpgen.py` and re-run (as a new version, then re-add the logos with
-   `tools/pcb_v1.1/add_logos.py` pointed at it). Also check the module is at most ~12.5 mm wide: U3 and U4 sit
-   12.5 mm apart.
-2. **Expansion headers (undecided).** Proposed for the PCB because it can only be ordered once: 2-3 I2C headers,
-   ADS1115 A2-A3 analog headers with optional 5 V divider resistors (A1 is now the battery divider),
-   a GPIO header (GPIO4/5/6/13/17/19/22/26/27 + 3V3/5V/GND, with a 4.7 k pull-up spot on GPIO4 for 1-Wire),
-   a UART header (GPIO14/15) for GPS or LiDAR, a 4th servo header, a battery fuse, a shutdown button and a
-   status LED. PCBWay prices up to 100 x 100 mm the same, so the board could grow to 100 mm wide if the chassis
-   allows. Waiting on: free room in the chassis (the 3D chat records it in `../README.md`) and which additions
-   to include.
-3. **Sensor sockets decided by the owner (Dec 2026), NOT on the board yet** (do together with item 1):
-   - Capacitive soil sensor v1.2 (Robocombo): 3-pin male header in the order of its cable, GND / VCC / AOUT.
-     VCC = SOIL_PWR (GPIO21), AOUT -> ADS1115 A0 (replaces J2 and the LM393 module) or A2 (keeps J2): undecided.
-   - SHT30 air temperature / humidity (I2C 0x44): 4-pin header in its pin order VIN / GND / SCL / SDA, 3V3.
-     Mounted off the board on a short cable (the Pi and regulators heat the air inside the chassis).
-   - BZ-181 GPS (UART, u-blox, probably 115200 baud, SH1.0 4-pin plug): 4-pin header 5V / GND / TX / RX.
-     GPS TX -> GPIO15 (RXD, Pi pin 10), GPS RX <- GPIO14 (TXD, Pi pin 8), 5 V from 5V_PI. GPS TX measured by
-     the owner: 3.3 V logic, so it wires straight to the Pi (no divider needed).
-   - Still open: DS18B20 soil temperature (GPIO4 + 4.7k pull-up), BH1750 light (I2C 0x23), VL53L0X distance
-     (I2C 0x29), MPU6050 tilt (I2C 0x68).
-4. **Safety.** No reverse-polarity protection on the board; check battery polarity. An inline fuse on the battery
-   is recommended. Never power the Pi from USB while the battery is on (both micro-USB ports share the 5 V rail).
+Next step is **PCB v1.2** (a new version; v1.1 stays as it is). Do items 1-4 together, re-check the whole netlist,
+then print it 1:1 for the owner's paper test (item 5). The owner will not order before the parts have arrived and
+fit the printout.
+
+1. **Regulators: MP1484EN modules replace the burned MP1584s** (Robocombo "MP1484EN 3A 7-18V to 5V", fixed 5 V
+   out, 7 V minimum in). Module size **22 x 17 x 4.2 mm** each (owner: take as given for now), solder pads in the
+   4 corners, IN+ / IN- at one end, OUT+ / OUT- at the other. No drawing with pad positions exists online
+   (checked EasyEDA, Orwintech, Kunkune, MPS; the MP1484EN itself is only the chip). Until measured, assume pad
+   centres ~1.5 mm in from each edge: ~14 mm IN+ to IN-, ~19 mm IN to OUT. **When the parts arrive the owner
+   measures IN+ to IN- and IN+ to OUT+ (centre to centre) and the hole size**; then fix the pads. The old
+   footprint (`MP1584_Module_Female`, 7.62 x 15.24 mm pads, ~11 x 18 mm) is far too small: two new modules need
+   about 36 x 22 mm side by side, which with item 2 probably means a wider board (item 4).
+2. **New sockets decided by the owner (Dec 2026).** Parts that sit outside the chassis are on jumper wires, so
+   their board side is a **male** header with the labels printed next to it:
+   - Capacitive soil sensor v1.2 (Robocombo): **replaces J2** and the LM393 module. 3-pin male header in the
+     order of its cable, GND / VCC / AOUT. VCC = SOIL_PWR (GPIO21), AOUT -> ADS1115 A0.
+   - SHT30 air temperature / humidity (I2C 0x44, 3.3 V): 4-pin male header, VIN / GND / SCL / SDA (its order).
+     Mounted outside on a cable (the Pi and regulators heat the air inside the chassis).
+   - BZ-181 GPS (UART, u-blox, probably 115200 baud, SH1.0 4-pin plug): 4-pin male header in its plug order
+     **5V / RX / TX / GND**. GPS RX <- GPIO14 (TXD, Pi pin 8), GPS TX -> GPIO15 (RXD, Pi pin 10), 5 V from 5V_PI.
+     GPS TX measured by the owner: 3.3 V logic, so it wires straight to the Pi (no divider).
+   - 0.96" OLED (SSD1306, I2C, probably 0x3C, 3.3 V): 4-pin male header **GND / VCC / SCL / SDA** (the owner's
+     module, photo checked). Mounted outside the chassis on jumper wires.
+   - I2C on the bus then: ADS1115 0x48, SHT30 0x44, OLED 0x3C. No clashes.
+   - Suggested, not chosen: DS18B20 soil temperature (GPIO4 + 4.7k pull-up), BH1750 light (I2C 0x23),
+     VL53L0X distance (I2C 0x29), MPU6050 tilt (I2C 0x68).
+3. **XT30 holes.** 2.7 mm, from KiCad's XT30U footprint; body 10.2 x 5.2 mm and 5 mm pitch match the owner's XT30
+   drawing. The drawing has no solder-cup diameter: when the parts arrive the owner checks the cups are at most
+   ~2.5 mm; if not, enlarge the holes.
+4. **Board size.** PCBWay prices up to 100 x 100 mm the same, so the board can grow to 100 mm wide if the chassis
+   allows. Waiting on the free room in the chassis (the 3D chat records it in `../README.md`). Any outline or
+   hole change goes into "Shared interface" there in the same commit.
+5. **Paper test before ordering.** Make a 1:1 PDF of the parts side (pad holes, part outlines, labels, no copper
+   fill) with a 50 mm scale bar, for printing on A4 at "Actual size". The owner glues it on cardboard, pokes
+   the pad centres and test-fits every real part.
+6. **Decided against (don't bring up again unless the owner does):** a fuse or reverse-polarity diode/MOSFET on
+   the board (the owner uses a smoke stopper for the first power-ups; a Schottky would cost ~0.45 V, too much
+   with the regulators' 7 V minimum); readable school-name text next to the ANKU / YK logos (logos stay as
+   they are).
+7. **Safety.** No reverse-polarity protection on the board: the XT30 is keyed, but wire the battery lead's female
+   XT30 with + to the side marked + and check with a multimeter before the first plug-in. Never power the Pi from
+   USB while the battery is on (both micro-USB ports share the 5 V rail).
+8. **For the code chat** (`rover/`, not this chat's folder; the root `CLAUDE.md` still says no battery divider
+   and the resistive sensor): battery_volts = A1 x 3.2, stop below ~7.0 V; capacitive soil sensor needs
+   ~300-500 ms after GPIO21 goes HIGH and new SOIL_DRY_V / SOIL_WET_V; motor pins moved in v1.1, so check
+   INVERT_LEFT / INVERT_RIGHT; GPS on the UART (enable serial hardware, serial console off).
 
 ## Ordering in Turkey
 
