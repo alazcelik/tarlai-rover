@@ -1,8 +1,8 @@
-"""PCB v1.1 = PCB v1.0 + logos on the top silkscreen.
+"""PCB v1.1, step 2: logos on the top silkscreen.
 
 Why this script exists instead of re-running the whole v1.0 build: the copper of v1.0 was routed and checked
-four ways. The logos only touch the silkscreen, so we load the finished v1.0 board, change silkscreen only, and
-save it as v1.1. Copper, drills and solder mask stay exactly the same (compare_with_v1.0.py proves it).
+four ways. battery_pads.py makes v1.1 from it (only the battery corner changes); this script then adds silkscreen
+only, so it cannot touch copper, drills or solder mask.
 
 What it does:
   1. removes the old "tarlAI / rover board v1" text (left middle of the top side),
@@ -10,7 +10,7 @@ What it does:
   3. places each logo in a free spot that stays visible with every module plugged in,
   4. refuses to save if a logo would touch a pad, a part outline (courtyard) or other silkscreen text.
 
-Run from this folder:  python3 add_logos.py
+Run from this folder, right after battery_pads.py:  python3 add_logos.py
 Needs: KiCad 7 (pcbnew Python module), potrace, rsvg-convert, numpy, opencv-python, Pillow, shapely.
 """
 import json, os, subprocess, tempfile
@@ -21,9 +21,8 @@ from shapely.ops import split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.normpath(os.path.join(HERE, '..', '..', 'pcb'))
-SRC_BOARD = os.path.join(PCB, 'v1.0', 'kicad', 'tarlAI_pcb_v1.0.kicad_pcb')
+SRC_BOARD = OUT_BOARD = os.path.join(PCB, 'v1.1', 'kicad', 'tarlAI_pcb_v1.1.kicad_pcb')   # made by battery_pads.py
 OUT_DIR = os.path.join(PCB, 'v1.1', 'kicad')
-OUT_BOARD = os.path.join(OUT_DIR, 'tarlAI_pcb_v1.1.kicad_pcb')
 LOGOS = os.path.join(PCB, 'v1.1', 'logos')
 
 OX, OY = 100.0, 50.0   # the board's top-left corner sits at (100, 50) mm in KiCad coordinates
@@ -90,12 +89,15 @@ def mask_raspberry():
 # ---------- 2. where each logo goes (board mm from the top-left corner, parts side up) ----------
 # These are the only top-side spots that stay visible with the Pi, TB6612, ADS1115 and regulators plugged in.
 SPOTS = [
-    # name,   mask,         free box x0, y0, x1, y1                 what is around it
-    ('tarlAI', mask_tarlai, (1.3, 61.4, 18.9, 79.3)),   # left middle: under TB6612, left of the servo labels, above MOTOR LEFT
-    ('BILSEM', mask_bilsem, (55.9, 47.4, 68.9, 59.5)),  # right: under the soil socket, right of the ADS1115 body, above 5V SERVOS
-    ('ANKU',   mask_anku,   (58.6, 80.9, 69.3, 93.0)),
+    # name,   mask,         free box x0, y0, x1, y1      (optional: keep-outs this logo may overlap)
+    # left middle: under the TB6612, left of the servo labels, above MOTOR LEFT
+    ('tarlAI', mask_tarlai, (1.3, 61.4, 18.9, 79.3)),
+    # bottom right, in the space the battery XT60 left: YK (BILSEM) and ANKU side by side, between the regulators
+    # (above), the BATTERY 2S label and battery pads (below), the right-motor XT60 (left) and the corner screw hole
+    ('BILSEM', mask_bilsem, (41.0, 80.15, 55.5, 91.6)),
+    ('ANKU',   mask_anku,   (56.4, 80.15, 69.45, 92.7)),
     # inside the Pi outline (so J1's outline is allowed here), between the PLUGS IN FACE DOWN text and the 2x20 socket
-    ('PI',     mask_raspberry, (28.0, 13.9, 42.0, 23.2), {'J1 outline'}),  # bottom right: beside the battery XT60, above the corner screw hole
+    ('PI',     mask_raspberry, (28.0, 13.9, 42.0, 23.2), {'J1 outline'}),
 ]
 
 
@@ -185,6 +187,8 @@ def keepouts():
 OLD_TEXT = ('tarlAI', 'rover board v1')     # the old top-side name, replaced by the logos
 # (the old text is removed at the very end: in KiCad 7's Python, Board.Remove() breaks later SWIG calls)
 KEEP = [k for k in keepouts() if k[4] not in ['text "%s"' % t for t in OLD_TEXT]]
+if not any(d.GetClass() == 'PCB_TEXT' and d.GetText() in OLD_TEXT for d in board.GetDrawings()):
+    raise SystemExit('logos are already on this board: run battery_pads.py first (it starts again from v1.0)')
 EDGE = board.GetBoardEdgesBoundingBox()
 BW, BH = EDGE.GetWidth() / 1e6 - 0.1, EDGE.GetHeight() / 1e6 - 0.1
 report = []

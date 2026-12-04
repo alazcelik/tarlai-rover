@@ -30,8 +30,9 @@ section, it updates this section in the same commit, so the other chat sees it.
   Pi, XT60s at y = 84 mm from the top) and the plugs go in from that edge, so that edge needs clear space for the
   XT60 plugs and cables.
 - **Battery (from PCB v1.1): no connector on the board.** The 2 battery wires are soldered onto 2 flat pads on the
-  top at x 44.5-48 (BAT+) and 51.7-55.3 (GND), y 85-91, where the battery XT60 used to be; the plug is at the other
-  end of that lead. The wires leave toward the same bottom edge, between the right-motor XT60 and the corner.
+  top at the bottom edge, x 44.5-48 (BAT+) and 51.7-55.3 (GND), y 93.45-99.45 (0.55 mm from the edge), where the
+  battery XT60 used to be; the plug is at the other end of that lead. The wires leave straight off the bottom
+  edge, between the right-motor XT60 and the corner screw hole.
 - Servo headers (pan, tilt, lift) are mid-left, and the soil sensor socket is on the right side; those cables
   leave from the top of the board.
 - Parts on top stand roughly 15-20 mm tall (modules on female headers, 470 uF capacitors). The bottom is flat

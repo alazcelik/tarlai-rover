@@ -19,6 +19,11 @@ BOX = (40.5, 80.5, 59.5, 100.1)
 DPI = 600
 PX = DPI / 25.4
 EDGE_LEFT, EDGE_TOP = -0.05, -0.05     # images start at the outer side of the 0.1 mm outline line
+# Fixed picture frame = the board outline (70.1 x 100.1 mm incl. the outline line), so both versions are drawn on
+# exactly the same pixel grid. Gerber coordinates: board x 0 = 100 mm, board y 0 = -50 mm (y points up).
+W_MM, H_MM = 70.1, 100.1
+FRAME = ['-O', f'{(100 + EDGE_LEFT) / 25.4:.6f}x{(-50 - EDGE_TOP - H_MM) / 25.4:.6f}',
+         '-W', f'{W_MM / 25.4:.6f}x{H_MM / 25.4:.6f}']
 TOL = 2                                # pixels (2 px at 600 dpi = 0.085 mm): allowed edge movement outside the box
 
 bad = []
@@ -33,13 +38,13 @@ with tempfile.TemporaryDirectory() as t:
         for v in ZIPS:
             png = os.path.join(t, f'{v}_{layer}.png')
             # draw the outline (invisible) in every image so all images share the same frame
-            subprocess.run(['gerbv', '-x', 'png', '-D', str(DPI), '-B', '0', '-o', png, '-b', '#000000',
+            subprocess.run(['gerbv', '-x', 'png', '-D', str(DPI), '-B', '0', '-o', png, '-b', '#000000', *FRAME,
                             '-f', '#ffffffff', files[v](layer), '-f', '#00000000', files[v]('Edge_Cuts.gm1')],
                            check=True, capture_output=True)
             img[v] = np.array(Image.open(png).convert('L')) > 128
         a, b = img['v1.0'], img['v1.1']
         if a.shape != b.shape:
-            bad.append(f'{layer}: image size changed {a.shape} -> {b.shape}'); continue
+            bad.append(f'{layer}: picture sizes differ {a.shape} {b.shape}'); continue
         ys, xs = np.nonzero(a != b)
         xmm, ymm = xs / PX + EDGE_LEFT, ys / PX + EDGE_TOP
         outside = ~((xmm >= BOX[0]) & (xmm <= BOX[2]) & (ymm >= BOX[1]) & (ymm <= BOX[3]))

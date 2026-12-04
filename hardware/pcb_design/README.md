@@ -63,18 +63,21 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 1. **Logos** on the top silkscreen, placed where they stay visible when the roof is opened and every module is
    plugged in, plus a raspberry marking where the Pi goes.
 2. **Battery XT60 removed: 2 flat solder pads instead** (J6, owner's request). The battery lead is soldered to the
-   board and its plug sits at the other end. Pads are surface pads on the top, **no holes**, 3.6 x 6 mm each:
-   BAT+ at x 44.5-48, GND at x 51.7-55.3, y 85-91 (mm from the top-left corner), marked + / - and BAT+ / GND.
-   Each pad joins the old bottom track through 3 vias (one 0.4 mm via carries about 1 A; the motors can pull
-   several). Two ground stitching vias that would have touched the pads were removed. Use 18 AWG silicone wire,
+   board and its plug sits at the other end. Pads are surface pads on the top, **no holes**, 3.6 x 6 mm each, at
+   the bottom edge so the wires leave straight off the board: BAT+ at x 44.5-48, GND at x 51.7-55.3, y 93.45-99.45
+   (mm from the top-left corner), marked + / - with "BATTERY" upright between them. They stop 0.55 mm short of
+   the edge: copper closer than 0.5 mm gets torn when the fab mills the board out. The old bottom tracks carry on
+   down to a row of 3 vias just above each pad (one 0.4 mm via carries about 1 A; the motors can pull several),
+   so the top above the pads stays clear for the logos. Five ground stitching vias in the way were removed.
+   Use 18 AWG silicone wire,
    tin the pad and the wire first, and tie the wires down near the board: a surface pad can be torn off if the
    wire is yanked.
 
 | Logo | Size | Where (mm from the top-left corner, parts side) |
 |---|---|---|
 | tarlAI leaf + name | 13.5 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
-| Yasemin Karakaya Bilim ve Sanat Merkezi | 12.1 x 12.1 mm | right, under the soil sensor socket |
-| ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 10.7 x 11.4 mm | bottom right, beside the battery pads |
+| Yasemin Karakaya Bilim ve Sanat Merkezi (YK) | 11.4 x 11.4 mm | bottom right, above the battery pads, next to ANKU |
+| ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 11.8 x 12.5 mm | bottom right corner, next to YK, above the corner screw hole |
 | Raspberry (own drawing, not the official Raspberry Pi logo) | 8.8 x 9.3 mm | inside the Pi outline, under "PLUGS IN FACE DOWN"; hidden once the Pi is plugged in |
 
 - Silkscreen is one colour (white), so each logo is a black/white version: ANKU's blue becomes bare board and its
@@ -93,8 +96,8 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 
 Checks passed on the final v1.1 files: KiCad DRC 0 errors / 0 unconnected pads (only the 18 library-path notices;
 the XT60 silk-at-edge warnings left with the battery XT60); `verify_pcb.py` no problems (95 pads, 20 nets);
-`gerber_check.py` all 20 nets found in the Gerber copper, no extra connections; drill hits 309 plated = 99 pads +
-210 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
+`gerber_check.py` all 20 nets found in the Gerber copper, no extra connections; drill hits 306 plated = 99 pads +
+207 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
 battery corner (outside it only ground-pour edges moved by < 0.1 mm, from KiCad 7.0.11 refilling the pour).
 The copper connection map in `pcb/v1.0/images/` is still right for every part except the battery connector.
 
@@ -138,8 +141,10 @@ re-running.
   `conn_map.py`.
 - `tools/pcb_v1.1/`: KiCad 7 (`sudo apt install kicad` on Ubuntu 24.04 gives 7.0.11; its `kicad-cli` has no DRC,
   so DRC runs through `pcbnew.WriteDRCReport`), plus `potrace`, `librsvg2-bin`, `gerbv` and the Python packages
-  `opencv-python-headless shapely scipy`. Paths are relative, run from that folder: `add_logos.py` (v1.0 board ->
-  v1.1 board with logos) -> `battery_pads.py` (battery XT60 -> 2 solder pads, refills the pours) -> `export.sh`
-  (Gerbers + drill zip) -> `compare_with_v1.0.py` -> `verify_pcb.py
-  ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb` -> `gerber_check.py` (also counts drill hits) ->
-  `render_preview.py`.
+  `opencv-python-headless shapely scipy`. Paths are relative; run from that folder, in this order:
+  1. `battery_pads.py`: v1.0 board -> v1.1 board, battery XT60 replaced by 2 solder pads, pours refilled.
+  2. `add_logos.py`: logos on the top silkscreen of the v1.1 board.
+  3. `export.sh`: Gerbers + drill zip.
+  4. Checks: `compare_with_v1.0.py`, `verify_pcb.py ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb`,
+     `gerber_check.py` (also counts drill hits), and DRC.
+  5. `render_preview.py`: the preview picture.
