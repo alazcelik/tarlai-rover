@@ -67,8 +67,8 @@ positions); `compare_with_v1.0.py` proves that copper, mask and drills changed o
    They are the ordinary XT30 cable connectors (Robocombo "XT30 Li-Po Konnektor Takim", male 12 x 11 x 6 mm,
    female 13 x 11 x 6 mm, contacts 2 x 6 mm) soldered straight into the board, so **the plugs go in from above**.
    KiCad's footprint for that connector (AMASS XT30U vertical): pins 5 mm apart, **2.7 mm plated holes** so the
-   solder cups drop in, 4 mm pads. Pin row at y 97 (mm from the top-left corner); the plastic body reaches y 99.77,
-   0.23 mm inside the edge; the copper stays 1 mm from it.
+   solder cups drop in, 4 mm pads. Pin row at y 97 (mm from the top-left corner); the plastic body (10.2 x 5.2 mm, checked
+   against the XT30 drawing) reaches y 99.65, 0.35 mm inside the edge; the copper stays 1 mm from it.
    - J6 battery: XT30 **male** on the board (the battery lead gets the female, so a live plug never has bare
      pins), pins x 47.35 (BAT+, marked +) and 52.35 (GND, marked -).
    - J7 left motor: XT30 **female**, pins x 13 (AO2) and 18 (AO1). J8 right motor: XT30 **female**, pins x 29

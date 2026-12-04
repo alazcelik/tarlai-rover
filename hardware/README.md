@@ -28,8 +28,9 @@ section, it updates this section in the same commit, so the other chat sees it.
 - The Raspberry Pi Zero 2 W plugs in face-down on a 2x20 female header and covers the top ~30 mm of the board.
 - 3 x **XT30** connectors (XT60s until PCB v1.1) stand **upright** in a row at the **bottom 70 mm edge** (the
   short edge opposite the Pi); the plugs go in **from above**, so the space above them needs room for the plugs
-  (~12 mm plug on top of the ~13 mm connector) and the cables. Pin row at y = 97 mm from the top, body
-  11 x 6 mm reaching y 99.77 (flush with the edge). Centres: left motor x = 15.5, right motor x = 31.5,
+  and the cables. Each connector body is 10.2 x 5.2 mm and stands ~10 mm tall (male 13 mm, female 12.5 mm, minus
+  the 3 mm solder cups in the board); a plugged-in pair is roughly 14-16 mm tall before the cable bends. Pin row at
+  y = 97 mm from the top, body y 94.4-99.65 (0.35 mm inside the edge). Centres: left motor x = 15.5, right motor x = 31.5,
   battery x = 49.85. No connector or wire leaves through the edge any more.
 - Servo headers (pan, tilt, lift) are mid-left, and the soil sensor socket is on the right side; those cables
   leave from the top of the board.

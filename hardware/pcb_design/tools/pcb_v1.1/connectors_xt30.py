@@ -5,8 +5,8 @@ the whole robot a few amps, and an XT30 is rated 15 A+ (Robocombo lists 30 A). T
 connectors (Robocombo "XT30 Li-Po Konnektor Takim": male 12 x 11 x 6 mm, female 13 x 11 x 6 mm, contacts 2 x 6 mm),
 soldered straight into the board standing up, so the plugs go in from ABOVE. KiCad's own footprints for exactly
 that connector are used (AMASS XT30U, "vertical cable" version): pins 5 mm apart, 2.7 mm plated holes so the
-solder cups drop in, body 5.5 x 10.5 mm. Each one sits right at the bottom edge: pin row at y 97, plastic body
-reaching to y 99.77 (edge at 100), copper ring 0.7 mm from the edge (board rule: at least 0.5 mm).
+solder cups drop in, body 10.2 x 5.2 mm (both match the XT30 drawing). Each one sits right at the bottom edge: pin
+row at y 97, plastic body reaching to y 99.65 (edge at 100), copper 1 mm from the edge (rule: at least 0.5 mm).
 
   J6 battery     = XT30 MALE on the board (the battery lead gets the female: a live battery plug must never have
                    bare pins), pins x 47.35 (BAT+) and 52.35 (GND)
@@ -34,7 +34,7 @@ mm = pcbnew.FromMM
 def P(x, y): return pcbnew.VECTOR2I(mm(OX + x), mm(OY + y))
 def XY(v): return (v.x / 1e6 - OX, v.y / 1e6 - OY)
 
-PIN_Y = 97.0     # pin row. Footprint: body +/-2.77 mm around it (to y 99.77), pads 4 mm round (to y 99.0)
+PIN_Y = 97.0     # pin row. Footprint: body +/-2.6 mm around it (to y 99.65), pads 4 mm round (to y 99.0)
 # ref: (footprint, x of pad 1, value, {pad: net}). Each is turned 180 degrees, so pad 2 is 5 mm LEFT of pad 1
 # (and the footprint's printed "-" ends up right of pad 1, "+" left of pad 2).
 CONN = {
