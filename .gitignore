@@ -14,3 +14,6 @@ desktop/settings.json
 .idea/
 Thumbs.db
 .DS_Store
+
+# hardware wire lists, netlists and parts lists are design files: keep them
+!hardware/**/*.csv

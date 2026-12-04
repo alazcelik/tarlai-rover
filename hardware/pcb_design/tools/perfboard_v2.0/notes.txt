@@ -1,0 +1,35 @@
+HOLE NAMES: columns A-Z left to right, rows 1-31 from the edge nearest the Pi (row 31 stays empty), as seen from the TOP. Mark hole A1 with a pen on both sides before you start.
+On the solder side everything is mirrored (column A is on the right) - page 2 is drawn that way, so lay the flipped board next to it.
+
+BEFORE YOU SOLDER - check the printed labels on your modules (I could not read them in the photo):
+ 1. TB6612FNG: column B (edge side) top-to-bottom VM, VCC, GND, AO1, AO2, BO2, BO1, GND.  Column H (inner side) PWMA, AIN2, AIN1, STBY, BIN1, BIN2, PWMB, GND.
+    If yours is the other way round, don't solder it - send me a photo of the labels and I'll redo the drawings.
+ 2. ADS1115 (upside-down, as you placed it): M14-V14 = A3, A2, A1, A0, ALRT, ADDR, SDA, SCL, GND, VDD.
+ 3. Soil module: W20-Z20 = VCC, GND, DO, AO.  Bend its 4 pins 90 degrees down into those holes and stick the module flat with double-sided tape.
+ 4. MP1584s: Pi buck  IN+ B23, IN- E23, OUT+ B29, OUT- E29.   Servo buck is turned 180 degrees:  OUT- H23, OUT+ K23, IN- H29, IN+ K29.
+    Solder a short leg of solid-core wire into each corner pad and push it into the hole shown. If the pads are labelled differently, keep the function on the hole drawn.
+    Set BOTH to 5.0 V with a multimeter (screw pot, or the 5 V solder pad if yours have fixed outputs) BEFORE anything else is connected.
+
+PARTS ON TOP (component side)
+ 5. J1 = 2x20 female header on rows 8-9, columns E-X (pin 1 = E8). Two 1x20 female strips side by side work too.
+    TB6612: two 1x8 female strips at B13-B20 and H13-H20.   ADS1115: 1x10 female strip at M14-V14.   Servos: three 1x3 male strips at N-P on rows 25, 27 and 29.
+ 6. C1 and C2 (470 uF 16 V): + leg at S22 / S27, - leg at U22 / U27. The stripe on the can is minus.
+ 7. Rows 1-7 stay empty on top - the Pi lies over them. It hangs about 1-2 mm past the top edge. Take the Pi out of its case.
+
+WIRING (all on the solder side, in this order) - every wire is INSULATED and goes from ONE pin to ONE other pin
+ 8. Strip 5 mm at each end only. Where 2 or 3 wire ends meet on the same pin, hold them all on that pin and solder them together in one joint.
+ 9. Wires 1-12 ground (black).  Wires 1-4 and 13-22 carry power: use your thickest wire for them.
+10. Wires 23-26: push each motor wire through A16-A19 from the top and solder it to the TB6612 pin next to it.
+11. Wires 27-31 are 3.3 V, 32-42 are signals: thin wire, follow the bends on page 2 so nothing passes over another pin.
+    Insulated wires may lie across each other - that's fine. No wire passes over any pin.
+12. Battery: + from the switch into A22, - into A30.
+
+TEST BEFORE PLUGGING IN THE PI AND MODULES
+13. Battery off, beep test: A22 to A30, E9 to A30, O25 to A30 and E8 to A30 must NOT beep.
+14. Battery on (only the bucks fitted): E9 reads 5.0 V, O25 reads 5.0 V, B13 reads the battery voltage. Switch off.
+15. Plug in the TB6612 and ADS1115, then the Pi (face-down, SD-card end toward column A). Power on: i2cdetect -y 1 must show 48.
+16. Software: pins changed - see page 4.
+
+FIT
+17. This uses the full 7 x 9 cm board. Earlier we measured about 8.2 x 7.3 cm of floor behind the battery holder, so the battery holder needs another spot
+    (under the board on standoffs, or on the roof) - tell me where you want it and I'll adjust the chassis base and screw holes.
