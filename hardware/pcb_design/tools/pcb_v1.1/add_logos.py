@@ -1,0 +1,225 @@
+"""PCB v1.1 = PCB v1.0 + logos on the top silkscreen.
+
+Why this script exists instead of re-running the whole v1.0 build: the copper of v1.0 was routed and checked
+four ways. The logos only touch the silkscreen, so we load the finished v1.0 board, change silkscreen only, and
+save it as v1.1. Copper, drills and solder mask stay exactly the same (compare_with_v1.0.py proves it).
+
+What it does:
+  1. removes the old "tarlAI / rover board v1" text (left middle of the top side),
+  2. turns each logo picture into one-colour shapes (silkscreen is white ink only, no colours),
+  3. places each logo in a free spot that stays visible with every module plugged in,
+  4. refuses to save if a logo would touch a pad, a part outline (courtyard) or other silkscreen text.
+
+Run from this folder:  python3 add_logos.py
+Needs: KiCad 7 (pcbnew Python module), potrace, rsvg-convert, numpy, opencv-python, Pillow, shapely.
+"""
+import json, os, subprocess, tempfile
+import numpy as np, cv2, pcbnew
+from PIL import Image
+from shapely.geometry import Polygon, LineString, MultiPolygon, GeometryCollection
+from shapely.ops import split
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+PCB = os.path.normpath(os.path.join(HERE, '..', '..', 'pcb'))
+SRC_BOARD = os.path.join(PCB, 'v1.0', 'kicad', 'tarlAI_pcb_v1.0.kicad_pcb')
+OUT_DIR = os.path.join(PCB, 'v1.1', 'kicad')
+OUT_BOARD = os.path.join(OUT_DIR, 'tarlAI_pcb_v1.1.kicad_pcb')
+LOGOS = os.path.join(PCB, 'v1.1', 'logos')
+
+OX, OY = 100.0, 50.0   # the board's top-left corner sits at (100, 50) mm in KiCad coordinates
+PX = 0.02              # tracing resolution: 0.02 mm per pixel (much finer than the 0.15 mm the fab can print)
+MIN_FEATURE = 0.10     # specks and hairline gaps smaller than this are cleaned up before tracing
+CLEARANCE = 0.30       # minimum distance from a logo to pads, part outlines and other silkscreen
+
+
+# ---------- 1. pictures -> black/white masks (True = white silkscreen ink) ----------
+def mask_anku():
+    """ANKU logo: blue becomes bare board (green), gold and white become silkscreen.
+    The white page around the round logo must not turn into a white square, so it is flood-filled away."""
+    a = np.array(Image.open(os.path.join(LOGOS, 'anku_source.png')).convert('RGB')).astype(int)
+    lum = 0.30 * a[..., 0] + 0.59 * a[..., 1] + 0.11 * a[..., 2]
+    silk = lum > 120
+    page = ((lum > 235) * 255).astype(np.uint8)
+    h, w = page.shape
+    fill_mask = np.zeros((h + 2, w + 2), np.uint8)
+    for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
+        if page[y, x] == 255:
+            cv2.floodFill(page, fill_mask, (x, y), 128)
+    silk[page == 128] = False
+    return silk
+
+
+def mask_bilsem():
+    """Yasemin Karakaya BILSEM logo: black background becomes bare board, every coloured part becomes silkscreen."""
+    a = np.array(Image.open(os.path.join(LOGOS, 'bilsem_source.png')).convert('RGB')).astype(int)
+    return a.max(axis=2) > 90
+
+
+def mask_svg(name, width_px):
+    """The tarlAI files are already one-colour SVGs (black = ink). Render them big, then threshold."""
+    with tempfile.TemporaryDirectory() as t:
+        png = os.path.join(t, 'r.png')
+        subprocess.run(['rsvg-convert', '-w', str(width_px), '-b', 'white', os.path.join(LOGOS, name), '-o', png], check=True)
+        m = np.array(Image.open(png).convert('L')) < 128
+    ys, xs = np.where(m)
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]   # crop to the ink
+
+
+def mask_tarlai():
+    """Leaf mark on top, 'tarlAI' wordmark underneath, same width, small gap."""
+    mark = mask_svg('tarlai_mark_silk.svg', 1600)
+    word = mask_svg('tarlai_wordmark_silk.svg', 2400)
+    W = 2000
+    word = cv2.resize(word.astype(np.uint8) * 255, (W, int(word.shape[0] * W / word.shape[1])), interpolation=cv2.INTER_AREA) > 127
+    mw = int(W * 0.78)   # the leaf is a little narrower than the word, so it does not look too heavy
+    mark = cv2.resize(mark.astype(np.uint8) * 255, (mw, int(mark.shape[0] * mw / mark.shape[1])), interpolation=cv2.INTER_AREA) > 127
+    gap = int(W * 0.07)
+    out = np.zeros((mark.shape[0] + gap + word.shape[0], W), bool)
+    x0 = (W - mw) // 2
+    out[:mark.shape[0], x0:x0 + mw] = mark
+    out[mark.shape[0] + gap:, :] = word
+    return out
+
+
+# ---------- 2. where each logo goes (board mm from the top-left corner, parts side up) ----------
+# These are the only top-side spots that stay visible with the Pi, TB6612, ADS1115 and regulators plugged in.
+SPOTS = [
+    # name,   mask,         free box x0, y0, x1, y1                 what is around it
+    ('ANKU',   mask_anku,   (1.3, 61.4, 18.9, 79.3)),   # left middle: under TB6612, left of the servo labels, above MOTOR LEFT
+    ('BILSEM', mask_bilsem, (55.9, 47.4, 68.9, 59.5)),  # right: under the soil socket, right of the ADS1115 body, above 5V SERVOS
+    ('tarlAI', mask_tarlai, (58.6, 80.9, 69.3, 93.0)),  # bottom right: beside the battery XT60, above the corner screw hole
+]
+
+
+def fit(mask, box):
+    """Scale the mask to fill the box (keeping its shape) at PX mm/pixel. Returns mask and its top-left in mm."""
+    x0, y0, x1, y1 = box
+    h, w = mask.shape
+    s = min((x1 - x0) / w, (y1 - y0) / h)            # mm per source pixel
+    W, H = int(round(w * s / PX)), int(round(h * s / PX))
+    # resize the soft (grey) version, then threshold: gives smooth edges instead of staircase pixels
+    m = cv2.resize(mask.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) > 0.5
+    k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(MIN_FEATURE / PX),) * 2)
+    m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, k)    # drop specks
+    m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k).astype(bool)        # close hairline gaps
+    left = x0 + ((x1 - x0) - W * PX) / 2
+    top = y0 + ((y1 - y0) - H * PX) / 2
+    return m, left, top
+
+
+def trace(mask):
+    """Bitmap -> smooth outlines with potrace. Returns a list of polygons, each [outline, hole, hole, ...] in pixels
+    (y measured downward like the image)."""
+    with tempfile.TemporaryDirectory() as t:
+        pbm = os.path.join(t, 'm.pbm')
+        Image.fromarray(~mask).convert('1').save(pbm)     # PBM: black = ink
+        out = subprocess.run(['potrace', '-b', 'geojson', '-t', '4', '-a', '1.0', '-O', '0.1', '-o', '-', pbm],
+                             check=True, capture_output=True, text=True).stdout
+    H = mask.shape[0]
+    polys = []
+    for f in json.loads(out)['features']:
+        rings = f['geometry']['coordinates']
+        polys.append([[(x, H - y) for x, y in ring] for ring in rings])   # potrace puts y=0 at the bottom
+    return polys
+
+
+def without_holes(shape):
+    """Cut a shape with holes (letter counters, the lattice) into pieces that have no holes.
+    Why: KiCad 7 can only store a hole by cutting a thin slit from the hole to the outline, and with hundreds of
+    holes those slits overlap and the fill breaks into stripes (seen in the first render, and a fab's CAM software
+    could read it the same way). Pieces without holes that touch edge to edge print as one solid shape."""
+    todo, done = [shape], []
+    while todo:
+        g = todo.pop()
+        if isinstance(g, (MultiPolygon, GeometryCollection)):
+            todo.extend(p for p in g.geoms if isinstance(p, (Polygon, MultiPolygon)))
+            continue
+        if g.is_empty:
+            continue
+        if not g.interiors:
+            done.append(g)
+            continue
+        # a vertical cut through the middle of the first hole splits that hole open
+        hx = g.interiors[0].centroid.x
+        _, miny, _, maxy = g.bounds
+        parts = split(g, LineString([(hx, miny - 1), (hx, maxy + 1)]))
+        if len(parts.geoms) < 2:                              # cut missed (odd hole shape): use a point on its edge
+            hx = g.interiors[0].coords[0][0] + 1e-3
+            parts = split(g, LineString([(hx, miny - 1), (hx, maxy + 1)]))
+        todo.extend(parts.geoms)
+    return done
+
+
+# ---------- 3. edit the board ----------
+mm = pcbnew.FromMM
+board = pcbnew.LoadBoard(SRC_BOARD)
+
+def keepouts():
+    """Everything a logo must not touch, as rectangles in board mm."""
+    r = []
+    def add(bb, what):
+        r.append((bb.GetLeft() / 1e6 - OX, bb.GetTop() / 1e6 - OY, bb.GetRight() / 1e6 - OX, bb.GetBottom() / 1e6 - OY, what))
+    for f in board.GetFootprints():
+        crt = f.GetCourtyard(pcbnew.F_CrtYd)
+        if crt.OutlineCount():
+            add(crt.BBox(), f.GetReference() + ' outline')
+        for p in f.Pads():
+            add(p.GetBoundingBox(), f'{f.GetReference()} pad {p.GetNumber()}')
+        for g in f.GraphicalItems():
+            if g.GetLayer() == pcbnew.F_SilkS:
+                add(g.GetBoundingBox(), f.GetReference() + ' silkscreen')
+    for d in board.GetDrawings():
+        if d.GetLayer() == pcbnew.F_SilkS:
+            add(d.GetBoundingBox(), 'text "%s"' % d.GetText() if d.GetClass() == 'PCB_TEXT' else 'board silkscreen')
+    return r
+
+
+OLD_TEXT = ('tarlAI', 'rover board v1')     # the old top-side name, replaced by the logos
+# (the old text is removed at the very end: in KiCad 7's Python, Board.Remove() breaks later SWIG calls)
+KEEP = [k for k in keepouts() if k[4] not in ['text "%s"' % t for t in OLD_TEXT]]
+EDGE = board.GetBoardEdgesBoundingBox()
+BW, BH = EDGE.GetWidth() / 1e6 - 0.1, EDGE.GetHeight() / 1e6 - 0.1
+report = []
+for name, make, box in SPOTS:
+    m, left, top = fit(make(), box)
+    x0, y0 = left, top
+    x1, y1 = left + m.shape[1] * PX, top + m.shape[0] * PX
+    # safety: the logo rectangle (plus clearance) must not touch anything else, and must stay 0.5 mm inside the edge
+    hits = [w for (a, b, c, d, w) in KEEP if a < x1 + CLEARANCE and c > x0 - CLEARANCE and b < y1 + CLEARANCE and d > y0 - CLEARANCE]
+    if hits or x0 < 0.5 or y0 < 0.5 or x1 > BW - 0.5 or y1 > BH - 0.5:
+        raise SystemExit(f'{name} logo at ({x0:.2f},{y0:.2f})-({x1:.2f},{y1:.2f}) collides with: {hits or "board edge"}')
+    n_pts = n_pieces = 0
+    for rings in trace(m):
+        shape = Polygon(rings[0], rings[1:]).buffer(0)          # buffer(0) repairs any tiny self-touching
+        for piece in without_holes(shape):
+            pts = list(piece.exterior.coords)[:-1]           # last point repeats the first one
+            if len(pts) < 3 or piece.area * PX * PX < 1e-4:
+                continue
+            outline = pcbnew.SHAPE_LINE_CHAIN()
+            for px, py in pts:
+                outline.Append(mm(OX + left + px * PX), mm(OY + top + py * PX))
+            outline.SetClosed(True)
+            one = pcbnew.SHAPE_POLY_SET()
+            one.AddOutline(outline)
+            s = pcbnew.PCB_SHAPE(board)
+            s.SetShape(pcbnew.SHAPE_T_POLY)
+            s.SetLayer(pcbnew.F_SilkS)
+            s.SetFilled(True)
+            s.SetWidth(0)
+            s.SetPolyShape(one)
+            board.Add(s)
+            n_pts += len(pts); n_pieces += 1
+    report.append(f'{name:7s} {x1 - x0:5.1f} x {y1 - y0:4.1f} mm at x {x0:5.1f}-{x1:5.1f}, y {y0:5.1f}-{y1:5.1f}  ({n_pieces} pieces, {n_pts} points)')
+
+for d in list(board.GetDrawings()):
+    if d.GetClass() == 'PCB_TEXT':
+        if d.GetLayer() == pcbnew.F_SilkS and d.GetText() in OLD_TEXT:
+            board.Remove(d)                                  # its spot is now the ANKU logo
+        elif d.GetLayer() == pcbnew.B_SilkS and 'rover board v1' in d.GetText():
+            d.SetText('tarlAI rover board v1.1 - all through-hole')
+
+os.makedirs(OUT_DIR, exist_ok=True)
+board.SetFileName(OUT_BOARD)
+pcbnew.SaveBoard(OUT_BOARD, board)
+print('\n'.join(report))
+print('saved', os.path.relpath(OUT_BOARD, HERE))

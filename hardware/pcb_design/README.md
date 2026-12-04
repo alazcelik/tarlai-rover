@@ -10,7 +10,8 @@ in `../3d_design/`; where the two meet (board size, mounting holes, battery posi
 |---|---|---|---|
 | Perfboard | v1.0 first layout (board cut to 24x26 holes) | Never built | `perfboard/v1.0_first_layout/` |
 | Perfboard | **v2.0 as built** | **Built - this is what the robot runs on now** | `perfboard/v2.0_as_built/` |
-| PCB | **v1.0** | **Designed and checked, NOT ordered yet** | `pcb/v1.0/` |
+| PCB | v1.0 | Designed and checked, never ordered (superseded by v1.1) | `pcb/v1.0/` |
+| PCB | **v1.1** = v1.0 + logos | **Current. Designed and checked, NOT ordered yet** | `pcb/v1.1/` |
 | Generator scripts | - | Source for everything above | `tools/` |
 
 ## Perfboard v2.0 - as built (`perfboard/v2.0_as_built/`)
@@ -54,11 +55,44 @@ notices and XT60 silk at the board edge, which is intentional overhang); indepen
 (`verify_pcb.py`); connectivity rebuilt from the rasterised Gerbers + drill file matches all 20 nets exactly
 (`gerber_check.py`); drill hits = pads + vias.
 
+## PCB v1.1 (`pcb/v1.1/`) - current, not ordered yet
+
+PCB v1.0 with three logos added to the top silkscreen, placed where they stay visible when the roof is opened and
+every module is plugged in. **Only the silkscreen changed**: copper, solder mask, outline and both drill files are
+identical to v1.0 line for line (`compare_with_v1.0.py`), so everything in the v1.0 section above still applies
+(parts, XT60s, order settings, hole positions).
+
+| Logo | Size | Where (mm from the top-left corner, parts side) |
+|---|---|---|
+| ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 16.9 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
+| Yasemin Karakaya Bilim ve Sanat Merkezi | 12.1 x 12.1 mm | right, under the soil sensor socket |
+| tarlAI leaf + name | 9.2 x 12.1 mm | bottom right, beside the battery XT60 |
+
+- Silkscreen is one colour (white), so each logo is a black/white version: ANKU's blue becomes bare board and its
+  gold/white becomes ink; BILSEM's black background becomes bare board and every coloured part becomes ink; the
+  tarlAI leaf is the one-colour mark from `branding/` (branch `main-p45r2q`), veins cut out of the leaf.
+- At these sizes the fab's 0.15 mm minimum line is the limit: the emblems, "ANKU", the figures, stars and "tarlAI"
+  print clearly; the small ring lettering of the two school logos and the years (1996 / 1994) will be blurry.
+- 29 ground stitching vias (0.4 mm holes) sit under the logos and show as small dots. Left in on purpose, so the
+  copper stays exactly as checked.
+- Bottom silkscreen text now says v1.1.
+- `logos/`: the source pictures and the one-colour tarlAI SVGs the script reads.
+- `fabrication/tarlAI_pcb_v1.1_gerbers.zip`: upload as-is, same order settings as v1.0.
+- `images/tarlAI_pcb_v1.1_preview.png`: drawn from the Gerber files (top and bottom). The copper connection map of
+  v1.0 (`pcb/v1.0/images/`) is valid for v1.1 too, because the copper is identical.
+
+Checks passed on the final v1.1 files: KiCad DRC 0 errors / 0 unconnected pads (same 20 notices as v1.0:
+library paths and XT60 silk at the edge); `verify_pcb.py` no problems (95 pads, 20 nets); `gerber_check.py` all 20
+nets found in the Gerber copper, no extra connections; drill hits 309 plated = 103 pads + 206 vias, 8 unplated =
+8 mounting holes.
+
 ## Open items (pick up here)
 
 1. **Before ordering the PCB: measure an MP1584 module.** The footprint assumes pad centres 7.62 mm apart
    (IN+ to IN-) and 15.24 mm from the IN pair to the OUT pair. If it is more than ~0.5 mm off, fix
-   `mp()` in `tools/pcb_v1.0/fpgen.py` and re-run.
+   `mp()` in `tools/pcb_v1.0/fpgen.py` and re-run (as a new version, then re-add the logos with
+   `tools/pcb_v1.1/add_logos.py` pointed at it). Also check the module is at most ~12.5 mm wide: U3 and U4 sit
+   12.5 mm apart.
 2. **Expansion headers (undecided).** Proposed for the PCB because it can only be ordered once: 2-3 I2C headers,
    ADS1115 A1-A3 analog headers with optional 5 V divider resistors, a battery-voltage divider on an ADS input,
    a GPIO header (GPIO4/5/6/13/17/19/22/26/27 + 3V3/5V/GND, with a 4.7 k pull-up spot on GPIO4 for 1-Wire),
@@ -90,3 +124,9 @@ re-running.
   via `ses_import.py`, ground fills, stitching vias, DRC). Hand-routed power and motor tracks are locked in
   `build.py`. `export.sh` writes Gerbers + drill files. Then run `verify_pcb.py`, `gerber_check.py` and
   `conn_map.py`.
+- `tools/pcb_v1.1/`: KiCad 7 (`sudo apt install kicad` on Ubuntu 24.04 gives 7.0.11; its `kicad-cli` has no DRC,
+  so DRC runs through `pcbnew.WriteDRCReport`), plus `potrace`, `librsvg2-bin`, `gerbv` and the Python packages
+  `opencv-python-headless shapely scipy`. Paths are relative, run from that folder: `add_logos.py` (v1.0 board ->
+  v1.1 board with logos) -> `export.sh` (Gerbers + drill zip) -> `compare_with_v1.0.py` -> `verify_pcb.py
+  ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb` -> `gerber_check.py` (also counts drill hits) ->
+  `render_preview.py`.
