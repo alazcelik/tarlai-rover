@@ -139,7 +139,17 @@ connectors (now XT30s) and the new divider.
    status LED. PCBWay prices up to 100 x 100 mm the same, so the board could grow to 100 mm wide if the chassis
    allows. Waiting on: free room in the chassis (the 3D chat records it in `../README.md`) and which additions
    to include.
-3. **Safety.** No reverse-polarity protection on the board; check battery polarity. An inline fuse on the battery
+3. **Sensor sockets decided by the owner (Dec 2026), NOT on the board yet** (do together with item 1):
+   - Capacitive soil sensor v1.2 (Robocombo): 3-pin male header in the order of its cable, GND / VCC / AOUT.
+     VCC = SOIL_PWR (GPIO21), AOUT -> ADS1115 A0 (replaces J2 and the LM393 module) or A2 (keeps J2): undecided.
+   - SHT30 air temperature / humidity (I2C 0x44): 4-pin header in its pin order VIN / GND / SCL / SDA, 3V3.
+     Mounted off the board on a short cable (the Pi and regulators heat the air inside the chassis).
+   - BZ-181 GPS (UART, u-blox, probably 115200 baud, SH1.0 4-pin plug): 4-pin header 5V / GND / TX / RX.
+     GPS TX -> GPIO15 (RXD, Pi pin 10), GPS RX <- GPIO14 (TXD, Pi pin 8), 5 V from 5V_PI. Owner checks the
+     GPS TX level first: if it is 5 V (not 3.3 V), add a divider (e.g. 10k / 20k) into GPIO15.
+   - Still open: DS18B20 soil temperature (GPIO4 + 4.7k pull-up), BH1750 light (I2C 0x23), VL53L0X distance
+     (I2C 0x29), MPU6050 tilt (I2C 0x68).
+4. **Safety.** No reverse-polarity protection on the board; check battery polarity. An inline fuse on the battery
    is recommended. Never power the Pi from USB while the battery is on (both micro-USB ports share the 5 V rail).
 
 ## Ordering in Turkey
