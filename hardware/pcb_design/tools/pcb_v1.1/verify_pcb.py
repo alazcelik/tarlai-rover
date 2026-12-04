@@ -40,7 +40,7 @@ EXPECT=[
  {'Pi pin 16','TB6612 AIN1'},{'Pi pin 18','TB6612 AIN2'},{'Pi pin 12','TB6612 BIN1'},{'Pi pin 22','TB6612 BIN2'},
  {'Pi pin 32','Servo PAN S'},{'Pi pin 38','Servo TILT S'},{'Pi pin 36','Servo LIFT S'},
  {'Pi pin 40','Soil VCC'},{'Soil AO','ADS1115 A0'},
- {'ADS1115 A1','R1 pad1','R2 pad1','C3 pad1'},   # battery divider: A1 = BAT+ / 3
+ {'ADS1115 A1','R1 pad1','R2 pad1','C3 pad1'},   # battery divider: A1 = BAT+ / 3.2
 ]
 # motor terminals: each XT60 pad pairs with exactly one TB output of its channel (polarity only sets direction)
 mot={frozenset(g) for g in groups.values() if any('XT60 pad' in x for x in g)}

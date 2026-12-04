@@ -3,11 +3,11 @@
 Why: the MP1484EN regulators need at least ~7 V in, so the 2S pack (6.0-8.4 V) is only usable down to about 7 V.
 With the battery voltage on A1 the code can warn (and park the robot) before the Pi browns out.
 
-    BAT+ --- R1 20k ---+--- R2 10k --- GND        A1 = BAT+ / 3   (8.4 V -> 2.80 V, 6.0 V -> 2.00 V)
+    BAT+ --- R1 22k ---+--- R2 10k --- GND        A1 = BAT+ / 3.2 (8.4 V -> 2.63 V, 6.0 V -> 1.88 V)
                        |                           well inside the ADS1115's +/-4.096 V range (gain 1)
-                       +--- C3 100 nF --- GND      and below its 3.3 V supply; draws only 0.28 mA
+                       +--- C3 100 nF --- GND      and below its 3.3 V supply; draws only 0.26 mA
                        |
-                       +--> ADS1115 A1             code: battery_volts = A1_volts * 3
+                       +--> ADS1115 A1             code: battery_volts = A1_volts * 3.2
 
 Parts: 2 ordinary 1/4 W resistors (1 %) lying flat and 1 ceramic disc capacitor, all through-hole.
 
@@ -57,7 +57,7 @@ def label(fp, x, y, angle):
     t.SetTextSize(pcbnew.VECTOR2I(mm(0.8), mm(0.8))); t.SetTextThickness(mm(0.15))
     t.SetPosition(P(x, y)); t.SetTextAngle(pcbnew.EDA_ANGLE(angle, pcbnew.DEGREES_T))
 
-r1 = part('Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', 'R1', '20k 1%', R1_X, R_TOP,
+r1 = part('Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', 'R1', '22k 1%', R1_X, R_TOP,
           {'1': 'VBAT_SENSE', '2': 'BAT+'})
 r2 = part('Resistor_THT', 'R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal', 'R2', '10k 1%', R2_X, R_TOP,
           {'1': 'VBAT_SENSE', '2': 'GND'})
@@ -103,4 +103,4 @@ for f in b.GetFootprints():
 
 pcbnew.ZONE_FILLER(b).Fill(b.Zones())
 pcbnew.SaveBoard(BOARD, b)
-print(f'divider R1 20k / R2 10k / C3 100nF added, A1 -> VBAT_SENSE, {removed} stitching vias removed, pours refilled')
+print(f'divider R1 22k / R2 10k / C3 100nF added, A1 -> VBAT_SENSE, {removed} stitching vias removed, pours refilled')

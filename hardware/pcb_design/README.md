@@ -74,9 +74,10 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
    wire is yanked.
 3. **Battery-voltage divider on ADS1115 A1** (R1, R2, C3). The MP1484EN regulators that replace the burned MP1584s
    need at least ~7 V in, so the code has to know when the 2S pack gets low.
-   BAT+ - R1 20k - A1 - R2 10k - GND, plus C3 100 nF from A1 to GND (smooths motor noise). A1 = battery / 3:
-   8.4 V -> 2.80 V, 7.0 V -> 2.33 V, 6.0 V -> 2.00 V, inside the gain-1 range and below 3.3 V; it draws 0.28 mA
-   all the time (about 0.1 % of a 2500 mAh pack per hour). **In the code: `battery_volts = A1_volts * 3`**
+   BAT+ - R1 22k - A1 - R2 10k - GND, plus C3 100 nF from A1 to GND (smooths motor noise). A1 = battery / 3.2:
+   8.4 V -> 2.63 V, 7.0 V -> 2.19 V, 6.0 V -> 1.88 V, inside the gain-1 range and below 3.3 V; it draws 0.26 mA
+   all the time (about 0.1 % of a 2500 mAh pack per hour). **In the code: `battery_volts = A1_volts * 3.2`**
+   (22k, not 20k: 20k is hard to find locally, 22k is a standard value.)
    (calibrate once against a multimeter: 1 % resistors give up to ~1.5 % error). Stop the robot below ~7.0 V.
    All three are through-hole, in the free strip at the right edge between the soil socket and the servo
    regulator: R1 and R2 stand vertically (x 64.6 and 67.9, y 48.84-59.0), C3 at x 58.8 (y 48.84-51.34). The sense
