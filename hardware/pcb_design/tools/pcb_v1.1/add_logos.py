@@ -81,9 +81,12 @@ def mask_tarlai():
 
 
 def mask_raspberry():
-    """A simple raspberry drawn for this board (NOT the official Raspberry Pi logo, which is a trademark):
-    marks where the Pi plugs in. Hidden once the Pi is in its socket."""
-    return mask_svg('raspberry_silk.svg', 1600)
+    """Raspberry Pi logo (picture from the owner): its black outline becomes white silkscreen.
+    Marks where the Pi plugs in; hidden once the Pi is in its socket."""
+    a = np.array(Image.open(os.path.join(LOGOS, 'rpi_source.png')).convert('L'))
+    m = a < 128
+    ys, xs = np.where(m)
+    return m[ys.min():ys.max() + 1, xs.min():xs.max() + 1]   # crop to the ink
 
 
 # ---------- 2. where each logo goes (board mm from the top-left corner, parts side up) ----------

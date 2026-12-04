@@ -78,7 +78,7 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 | tarlAI leaf + name | 13.5 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
 | Yasemin Karakaya Bilim ve Sanat Merkezi (YK) | 11.4 x 11.4 mm | bottom right, above the battery pads, next to ANKU |
 | ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 11.8 x 12.5 mm | bottom right corner, next to YK, above the corner screw hole |
-| Raspberry (own drawing, not the official Raspberry Pi logo) | 8.8 x 9.3 mm | inside the Pi outline, under "PLUGS IN FACE DOWN"; hidden once the Pi is plugged in |
+| Raspberry Pi logo (picture from the owner) | 7.4 x 9.3 mm | inside the Pi outline, under "PLUGS IN FACE DOWN"; hidden once the Pi is plugged in |
 
 - Silkscreen is one colour (white), so each logo is a black/white version: ANKU's blue becomes bare board and its
   gold/white becomes ink; BILSEM's black background becomes bare board and every coloured part becomes ink; the
@@ -89,7 +89,7 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 - Ground stitching vias (0.4 mm holes) under the logos show as small dots. Left in on purpose: removing them
   would mean changing the copper there.
 - Bottom silkscreen text now says v1.1.
-- `logos/`: the source pictures, the one-colour tarlAI SVGs and the raspberry drawing the script reads.
+- `logos/`: the source pictures (ANKU, BILSEM, Raspberry Pi) and the one-colour tarlAI SVGs the script reads.
 - `fabrication/tarlAI_pcb_v1.1_gerbers.zip`: upload as-is, same order settings as v1.0.
 - `images/tarlAI_pcb_v1.1_preview.png`: drawn from the Gerber files (top and bottom). The copper connection map of
   v1.0 (`pcb/v1.0/images/`) still applies, except that the battery XT60 is now the 2 pads.
