@@ -58,7 +58,7 @@ notices and XT60 silk at the board edge, which is intentional overhang); indepen
 ## PCB v1.1 (`pcb/v1.1/`) - current, not ordered yet
 
 PCB v1.0 with three logos added to the top silkscreen, placed where they stay visible when the roof is opened and
-every module is plugged in. **Only the silkscreen changed**: copper, solder mask, outline and both drill files are
+every module is plugged in, plus a raspberry marking where the Pi goes. **Only the silkscreen changed**: copper, solder mask, outline and both drill files are
 identical to v1.0 line for line (`compare_with_v1.0.py`), so everything in the v1.0 section above still applies
 (parts, XT60s, order settings, hole positions).
 
@@ -67,6 +67,7 @@ identical to v1.0 line for line (`compare_with_v1.0.py`), so everything in the v
 | tarlAI leaf + name | 13.5 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
 | Yasemin Karakaya Bilim ve Sanat Merkezi | 12.1 x 12.1 mm | right, under the soil sensor socket |
 | ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 10.7 x 11.4 mm | bottom right, beside the battery XT60 |
+| Raspberry (own drawing, not the official Raspberry Pi logo) | 8.8 x 9.3 mm | inside the Pi outline, under "PLUGS IN FACE DOWN"; hidden once the Pi is plugged in |
 
 - Silkscreen is one colour (white), so each logo is a black/white version: ANKU's blue becomes bare board and its
   gold/white becomes ink; BILSEM's black background becomes bare board and every coloured part becomes ink; the

@@ -81,13 +81,21 @@ def mask_tarlai():
     return out
 
 
+def mask_raspberry():
+    """A simple raspberry drawn for this board (NOT the official Raspberry Pi logo, which is a trademark):
+    marks where the Pi plugs in. Hidden once the Pi is in its socket."""
+    return mask_svg('raspberry_silk.svg', 1600)
+
+
 # ---------- 2. where each logo goes (board mm from the top-left corner, parts side up) ----------
 # These are the only top-side spots that stay visible with the Pi, TB6612, ADS1115 and regulators plugged in.
 SPOTS = [
     # name,   mask,         free box x0, y0, x1, y1                 what is around it
     ('tarlAI', mask_tarlai, (1.3, 61.4, 18.9, 79.3)),   # left middle: under TB6612, left of the servo labels, above MOTOR LEFT
     ('BILSEM', mask_bilsem, (55.9, 47.4, 68.9, 59.5)),  # right: under the soil socket, right of the ADS1115 body, above 5V SERVOS
-    ('ANKU',   mask_anku,   (58.6, 80.9, 69.3, 93.0)),  # bottom right: beside the battery XT60, above the corner screw hole
+    ('ANKU',   mask_anku,   (58.6, 80.9, 69.3, 93.0)),
+    # inside the Pi outline (so J1's outline is allowed here), between the PLUGS IN FACE DOWN text and the 2x20 socket
+    ('PI',     mask_raspberry, (28.0, 13.9, 42.0, 23.2), {'J1 outline'}),  # bottom right: beside the battery XT60, above the corner screw hole
 ]
 
 
@@ -180,12 +188,13 @@ KEEP = [k for k in keepouts() if k[4] not in ['text "%s"' % t for t in OLD_TEXT]
 EDGE = board.GetBoardEdgesBoundingBox()
 BW, BH = EDGE.GetWidth() / 1e6 - 0.1, EDGE.GetHeight() / 1e6 - 0.1
 report = []
-for name, make, box in SPOTS:
+for name, make, box, *allowed in SPOTS:
+    allowed = allowed[0] if allowed else set()
     m, left, top = fit(make(), box)
     x0, y0 = left, top
     x1, y1 = left + m.shape[1] * PX, top + m.shape[0] * PX
     # safety: the logo rectangle (plus clearance) must not touch anything else, and must stay 0.5 mm inside the edge
-    hits = [w for (a, b, c, d, w) in KEEP if a < x1 + CLEARANCE and c > x0 - CLEARANCE and b < y1 + CLEARANCE and d > y0 - CLEARANCE]
+    hits = [w for (a, b, c, d, w) in KEEP if w not in allowed and a < x1 + CLEARANCE and c > x0 - CLEARANCE and b < y1 + CLEARANCE and d > y0 - CLEARANCE]
     if hits or x0 < 0.5 or y0 < 0.5 or x1 > BW - 0.5 or y1 > BH - 0.5:
         raise SystemExit(f'{name} logo at ({x0:.2f},{y0:.2f})-({x1:.2f},{y1:.2f}) collides with: {hits or "board edge"}')
     n_pts = n_pieces = 0
