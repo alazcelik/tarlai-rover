@@ -164,3 +164,10 @@ Perfboard hole names: column letter A-Z (left to right, seen from the component 
 
 Some pins are joined on the modules themselves rather than by a wire: the three TB6612 GND pins, and IN- / OUT- of
 each MP1584.
+
+## Hardware design files
+
+Every hardware design (chassis, perfboard as built, the not-yet-ordered PCB v1.0) is in `hardware/`, versioned.
+Read `hardware/README.md` before any hardware change: it lists what is current, what was superseded, the open items
+(MP1584 pad measurement before ordering the PCB, expansion headers, chassis fit) and how to regenerate the files.
+The PCB v1.0 keeps exactly the pin map above.

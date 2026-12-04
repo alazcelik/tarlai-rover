@@ -1,0 +1,1 @@
+{"o": ["AIN1", "SOIL_PWR", "BIN1", "LIFT", "SCL", "TILT", "AIN2", "BIN2", "PAN", "SDA", "SOIL_AO"], "g": [["BAT", "-"], ["BUCK_P", "OUT-"], ["BUCK_S", "IN-"], ["U1", "GND3"], ["S3", "-"], ["S2", "-"], ["S1", "-"], ["C2", "-"], ["C1", "-"], ["U2", "GND"], ["U2", "ADDR"], ["SOIL", "GND"], ["J1", "34"]]}
