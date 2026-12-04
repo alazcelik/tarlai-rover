@@ -167,7 +167,11 @@ each MP1584.
 
 ## Hardware design files
 
-Every hardware design (chassis, perfboard as built, the not-yet-ordered PCB v1.0) is in `hardware/`, versioned.
-Read `hardware/README.md` before any hardware change: it lists what is current, what was superseded, the open items
-(MP1584 pad measurement before ordering the PCB, expansion headers, chassis fit) and how to regenerate the files.
-The PCB v1.0 keeps exactly the pin map above.
+Every hardware design is in `hardware/`, versioned, split into two areas that are worked on in separate chats:
+
+- `hardware/3d_design/`: chassis body and other printed parts. Start with `hardware/3d_design/README.md`.
+- `hardware/pcb_design/`: perfboard as built and the not-yet-ordered PCB v1.0. Start with
+  `hardware/pcb_design/README.md`.
+
+Each area has its own `CLAUDE.md` with scope rules. Where they meet (board outline, mounting holes, battery
+position) is in `hardware/README.md` -> "Shared interface". The PCB keeps exactly the pin map above.
