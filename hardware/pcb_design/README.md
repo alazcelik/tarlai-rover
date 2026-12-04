@@ -145,8 +145,8 @@ connectors (now XT30s) and the new divider.
    - SHT30 air temperature / humidity (I2C 0x44): 4-pin header in its pin order VIN / GND / SCL / SDA, 3V3.
      Mounted off the board on a short cable (the Pi and regulators heat the air inside the chassis).
    - BZ-181 GPS (UART, u-blox, probably 115200 baud, SH1.0 4-pin plug): 4-pin header 5V / GND / TX / RX.
-     GPS TX -> GPIO15 (RXD, Pi pin 10), GPS RX <- GPIO14 (TXD, Pi pin 8), 5 V from 5V_PI. Owner checks the
-     GPS TX level first: if it is 5 V (not 3.3 V), add a divider (e.g. 10k / 20k) into GPIO15.
+     GPS TX -> GPIO15 (RXD, Pi pin 10), GPS RX <- GPIO14 (TXD, Pi pin 8), 5 V from 5V_PI. GPS TX measured by
+     the owner: 3.3 V logic, so it wires straight to the Pi (no divider needed).
    - Still open: DS18B20 soil temperature (GPIO4 + 4.7k pull-up), BH1750 light (I2C 0x23), VL53L0X distance
      (I2C 0x29), MPU6050 tilt (I2C 0x68).
 4. **Safety.** No reverse-polarity protection on the board; check battery polarity. An inline fuse on the battery
