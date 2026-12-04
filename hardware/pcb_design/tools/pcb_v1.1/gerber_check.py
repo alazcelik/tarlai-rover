@@ -20,8 +20,8 @@ ns = {}
 exec(vsrc[vsrc.index('TB=['):vsrc.index('pads={}')], ns)                 # fn(ref, pad) -> pad name
 exec(vsrc[vsrc.index('PIGND='):vsrc.index('# motor terminals')], ns)    # EXPECT list of sets
 EXPECT = [frozenset(e) for e in ns['EXPECT']] + [
-    frozenset({'TB6612 AO1', 'Motor-left XT60 pad2'}), frozenset({'TB6612 AO2', 'Motor-left XT60 pad1'}),
-    frozenset({'TB6612 BO1', 'Motor-right XT60 pad1'}), frozenset({'TB6612 BO2', 'Motor-right XT60 pad2'})]
+    frozenset({'TB6612 AO1', 'Motor-left XT30 pad1'}), frozenset({'TB6612 AO2', 'Motor-left XT30 pad2'}),
+    frozenset({'TB6612 BO1', 'Motor-right XT30 pad2'}), frozenset({'TB6612 BO2', 'Motor-right XT30 pad1'})]
 
 board = pcbnew.LoadBoard(BOARD)
 bb = board.GetBoardEdgesBoundingBox()

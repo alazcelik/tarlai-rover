@@ -26,13 +26,11 @@ section, it updates this section in the same commit, so the other chat sees it.
   around each, so a 5.5 mm standoff or screw post fits.
 - 4 x M2.5 holes for optional 11 mm standoffs under the Pi at (6, 4), (64, 4), (6, 27), (64, 27).
 - The Raspberry Pi Zero 2 W plugs in face-down on a 2x20 female header and covers the top ~30 mm of the board.
-- 2 x XT60 connectors (left motor, right motor) sit along the **bottom 70 mm edge** (the short edge opposite the
-  Pi, XT60s at y = 84 mm from the top) and the plugs go in from that edge, so that edge needs clear space for the
-  XT60 plugs and cables.
-- **Battery (from PCB v1.1): no connector on the board.** The 2 battery wires are soldered onto 2 flat pads on the
-  top at the bottom edge, x 44.5-48 (BAT+) and 51.7-55.3 (GND), y 93.45-99.45 (0.55 mm from the edge), where the
-  battery XT60 used to be; the plug is at the other end of that lead. The wires leave straight off the bottom
-  edge, between the right-motor XT60 and the corner screw hole.
+- 3 x **XT30** connectors (XT60s until PCB v1.1) stand **upright** in a row at the **bottom 70 mm edge** (the
+  short edge opposite the Pi); the plugs go in **from above**, so the space above them needs room for the plugs
+  (~12 mm plug on top of the ~13 mm connector) and the cables. Pin row at y = 97 mm from the top, body
+  11 x 6 mm reaching y 99.77 (flush with the edge). Centres: left motor x = 15.5, right motor x = 31.5,
+  battery x = 49.85. No connector or wire leaves through the edge any more.
 - Servo headers (pan, tilt, lift) are mid-left, and the soil sensor socket is on the right side; those cables
   leave from the top of the board.
 - Parts on top stand roughly 15-20 mm tall (modules on female headers, 470 uF capacitors). The bottom is flat

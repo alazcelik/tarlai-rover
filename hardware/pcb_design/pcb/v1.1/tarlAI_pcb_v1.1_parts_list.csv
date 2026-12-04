@@ -8,10 +8,9 @@ Qty,Part,Where on the board,Notes
 8,Male pin (cut from a male header strip),soldered into the MP1584 modules,These become the plug-in legs of the regulators
 3,Male pin header 1x3 2.54 mm,J3 J4 J5 servos,Servo plugs are female so the board side is male: - + S
 2,Electrolytic capacitor 470 uF 16 V (8 mm wide 3.5 mm lead spacing),C1 C2,Stripe (minus) goes to the side WITHOUT the + mark
+3,XT30 connector set (male + female; Robocombo "XT30 Li-Po Konnektor Takim"),J6 BATTERY / J7 MOTOR LEFT / J8 MOTOR RIGHT,"Upright in the board, solder cups into the 2.7 mm holes. Board: MALE at J6 (battery), FEMALE at J7 and J8 (motors). Leftover halves go on the cables: FEMALE on the battery lead (+ to the side marked +), MALE on each motor lead"
 1,Resistor 22 kohm 1% 1/4 W (axial),R1 battery divider (BAT+ side),"Lies flat, either way round; colour bands red-red-black-red-brown (5% type: red-red-orange-gold)"
 1,Resistor 10 kohm 1% 1/4 W (axial),R2 battery divider (GND side),"Lies flat, either way round; colour bands brown-black-black-red-brown"
 1,Ceramic disc capacitor 100 nF (code 104) 2.5 mm lead spacing,C3 battery divider,Either way round
-2,Battery wire red + black (18 AWG silicone),J6 BAT+ / GND pads,"Soldered flat onto the 2 pads (no holes); the battery plug goes on the other end. Tie the wires down near the board"
-2,XT60PW-F (horizontal PCB female),J7 MOTOR LEFT / J8 MOTOR RIGHT,Each motor lead needs an XT60 MALE cable connector
 4,M3 screw + standoff,H1-H4 corner holes,Board mounting
 4,M2.5 x 11 mm standoff + screws (optional),Holes under the Pi,Holds the Pi Zero so it can't wiggle off its socket

@@ -11,7 +11,7 @@ in `../3d_design/`; where the two meet (board size, mounting holes, battery posi
 | Perfboard | v1.0 first layout (board cut to 24x26 holes) | Never built | `perfboard/v1.0_first_layout/` |
 | Perfboard | **v2.0 as built** | **Built - this is what the robot runs on now** | `perfboard/v2.0_as_built/` |
 | PCB | v1.0 | Designed and checked, never ordered (superseded by v1.1) | `pcb/v1.0/` |
-| PCB | **v1.1** = v1.0 + logos + battery solder pads + battery-voltage divider | **Current. Designed and checked, NOT ordered yet** | `pcb/v1.1/` |
+| PCB | **v1.1** = v1.0 + logos + XT30 connectors + battery-voltage divider | **Current. Designed and checked, NOT ordered yet** | `pcb/v1.1/` |
 | Generator scripts | - | Source for everything above | `tools/` |
 
 ## Perfboard v2.0 - as built (`perfboard/v2.0_as_built/`)
@@ -57,21 +57,28 @@ notices and XT60 silk at the board edge, which is intentional overhang); indepen
 
 ## PCB v1.1 (`pcb/v1.1/`) - current, not ordered yet
 
-PCB v1.0 with three changes. Everything else in the v1.0 section above still applies (motor XT60s, order settings,
-hole positions); `compare_with_v1.0.py` proves that copper, mask and drills changed only in the battery corner and the divider area.
+PCB v1.0 with three changes. Everything else in the v1.0 section above still applies (order settings, hole
+positions); `compare_with_v1.0.py` proves that copper, mask and drills changed only along the bottom edge (connectors) and in the divider area.
 
 1. **Logos** on the top silkscreen, placed where they stay visible when the roof is opened and every module is
    plugged in, plus a raspberry marking where the Pi goes.
-2. **Battery XT60 removed: 2 flat solder pads instead** (J6, owner's request). The battery lead is soldered to the
-   board and its plug sits at the other end. Pads are surface pads on the top, **no holes**, 3.6 x 6 mm each, at
-   the bottom edge so the wires leave straight off the board: BAT+ at x 44.5-48, GND at x 51.7-55.3, y 93.45-99.45
-   (mm from the top-left corner), marked + / - with "BATTERY" upright between them. They stop 0.55 mm short of
-   the edge: copper closer than 0.5 mm gets torn when the fab mills the board out. The old bottom tracks carry on
-   down to a row of 3 vias just above each pad (one 0.4 mm via carries about 1 A; the motors can pull several),
-   so the top above the pads stays clear for the logos. Five ground stitching vias in the way were removed.
-   Use 18 AWG silicone wire,
-   tin the pad and the wire first, and tie the wires down near the board: a surface pad can be torn off if the
-   wire is yanked.
+2. **All three XT60s -> plain XT30s, standing upright at the bottom edge** (owner's request: XT60 is overkill and
+   wastes room). A TT motor pulls well under 1 A (stall ~1.5 A), the whole robot a few amps; an XT30 is rated 15 A+.
+   They are the ordinary XT30 cable connectors (Robocombo "XT30 Li-Po Konnektor Takim", male 12 x 11 x 6 mm,
+   female 13 x 11 x 6 mm, contacts 2 x 6 mm) soldered straight into the board, so **the plugs go in from above**.
+   KiCad's footprint for that connector (AMASS XT30U vertical): pins 5 mm apart, **2.7 mm plated holes** so the
+   solder cups drop in, 4 mm pads. Pin row at y 97 (mm from the top-left corner); the plastic body reaches y 99.77,
+   0.23 mm inside the edge; the copper stays 1 mm from it.
+   - J6 battery: XT30 **male** on the board (the battery lead gets the female, so a live plug never has bare
+     pins), pins x 47.35 (BAT+, marked +) and 52.35 (GND, marked -).
+   - J7 left motor: XT30 **female**, pins x 13 (AO2) and 18 (AO1). J8 right motor: XT30 **female**, pins x 29
+     (BO1) and 34 (BO2). Each motor lead gets an XT30 **male** plug. Motor polarity only sets direction: flip it
+     with INVERT_LEFT / INVERT_RIGHT in the code; the pins are chosen so no tracks cross.
+   - XT30s are D-shaped, so the battery plug only goes in one way: wire the battery lead's female XT30 with its
+     + to the side marked + on the board, and check with a multimeter before plugging in the first time.
+   - The v1.0 tracks are kept up to where they bent into the XT60 pins and only extended straight down to the
+     new pins; labels BATTERY 2S / MOTOR LEFT / MOTOR RIGHT moved just above the connectors. Eleven ground
+     stitching vias in the way were removed. Script: `tools/pcb_v1.1/connectors_xt30.py`.
 3. **Battery-voltage divider on ADS1115 A1** (R1, R2, C3). The MP1484EN regulators that replace the burned MP1584s
    need at least ~7 V in, so the code has to know when the 2S pack gets low.
    BAT+ - R1 22k - A1 - R2 10k - GND, plus C3 100 nF from A1 to GND (smooths motor noise). A1 = battery / 3.2:
@@ -88,7 +95,7 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 | Logo | Size | Where (mm from the top-left corner, parts side) |
 |---|---|---|
 | tarlAI leaf + name | 13.5 x 17.9 mm | left middle, under the TB6612, above MOTOR LEFT (replaces the old "tarlAI rover board v1" text) |
-| Yasemin Karakaya Bilim ve Sanat Merkezi (YK) | 11.4 x 11.4 mm | bottom right, above the battery pads, next to ANKU |
+| Yasemin Karakaya Bilim ve Sanat Merkezi (YK) | 11.4 x 11.4 mm | bottom right, above the battery XT30, next to ANKU |
 | ANKU (Ankara Universitesi Gelistirme Vakfi Ozel Okullari) | 11.8 x 12.5 mm | bottom right corner, next to YK, above the corner screw hole |
 | Raspberry Pi logo (picture from the owner) | 7.4 x 9.3 mm | inside the Pi outline, under "PLUGS IN FACE DOWN"; hidden once the Pi is plugged in |
 
@@ -101,23 +108,22 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
 - Ground stitching vias (0.4 mm holes) under the logos show as small dots. Left in on purpose: removing them
   would mean changing the copper there.
 - Back (bottom silkscreen): "Alaz İhsan ÇELİK" in 4 mm letters in the empty space behind the Pi (KiCad's font has
-  the Turkish letters), and "tarlAI rover board v1.1" at the very bottom edge ("all through-hole" dropped: the
-  battery pads are surface pads).
+  the Turkish letters), and "tarlAI rover board v1.1" at the bottom, just above the 3 XT30 pin rows
+  ("all through-hole" dropped from the old text to fit).
 - ANKU and YK are converted from a soft (grey) version of the picture, enlarged first and cut to black/white only
   at the final size, which keeps edges cleaner than thresholding the small source pictures.
 - `logos/`: the source pictures (ANKU, BILSEM, Raspberry Pi) and the one-colour tarlAI SVGs the script reads.
 - `fabrication/tarlAI_pcb_v1.1_gerbers.zip`: upload as-is, same order settings as v1.0.
 - `images/tarlAI_pcb_v1.1_preview.png`: drawn from the Gerber files (top and bottom). The copper connection map of
-  v1.0 (`pcb/v1.0/images/`) still applies, except that the battery XT60 is now the 2 pads and A1 now goes to the
-  divider.
+  v1.0 (`pcb/v1.0/images/`) still applies, except that the XT60s are now XT30s and A1 now goes to the divider.
 
 Checks passed on the final v1.1 files: KiCad DRC 0 errors / 0 unconnected pads (only the 21 library-path notices;
-the XT60 silk-at-edge warnings left with the battery XT60); `verify_pcb.py` no problems (101 pads, 21 nets);
-`gerber_check.py` all 21 nets found in the Gerber copper, no extra connections; drill hits 304 plated = 105 pads +
-199 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
-battery corner and the two divider boxes (outside them only ground-pour edges moved by < 0.1 mm, from KiCad 7.0.11
+the XT60 silk-at-edge warnings left with the XT60s); `verify_pcb.py` no problems (101 pads, 21 nets);
+`gerber_check.py` all 21 nets found in the Gerber copper, no extra connections; drill hits 290 plated = 103 pads +
+187 vias, 8 unplated = 8 mounting holes; `compare_with_v1.0.py`: all copper / mask / drill changes inside the
+battery corner, the motor-connector strip and the two divider boxes (outside them only ground-pour edges moved by < 0.1 mm, from KiCad 7.0.11
 refilling the pour). The copper connection map in `pcb/v1.0/images/` is still right for every part except the
-battery connector and the new divider.
+connectors (now XT30s) and the new divider.
 
 ## Open items (pick up here)
 
@@ -160,8 +166,9 @@ re-running.
 - `tools/pcb_v1.1/`: KiCad 7 (`sudo apt install kicad` on Ubuntu 24.04 gives 7.0.11; its `kicad-cli` has no DRC,
   so DRC runs through `pcbnew.WriteDRCReport`), plus `potrace`, `librsvg2-bin`, `gerbv` and the Python packages
   `opencv-python-headless shapely scipy`. Paths are relative; run from that folder, in this order:
-  1. `battery_pads.py`: v1.0 board -> v1.1 board, battery XT60 replaced by 2 solder pads, pours refilled.
-  2. `battery_divider.py`: R1/R2/C3 battery divider on ADS1115 A1 (needs the `kicad-footprints` apt package).
+  1. `connectors_xt30.py`: v1.0 board -> v1.1 board, all 3 XT60s -> upright XT30s, track ends extended, pours
+     refilled (needs the `kicad-footprints` apt package).
+  2. `battery_divider.py`: R1/R2/C3 battery divider on ADS1115 A1.
   3. `add_logos.py`: logos on the top silkscreen of the v1.1 board.
   4. `export.sh`: Gerbers + drill zip.
   5. Checks: `compare_with_v1.0.py`, `verify_pcb.py ../../pcb/v1.1/kicad/tarlAI_pcb_v1.1.kicad_pcb`,

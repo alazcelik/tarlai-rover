@@ -1,7 +1,8 @@
-"""PCB v1.1, step 2: logos on the top silkscreen.
+"""PCB v1.1, step 3: logos on the top silkscreen.
 
 Why this script exists instead of re-running the whole v1.0 build: the copper of v1.0 was routed and checked
-four ways. battery_pads.py makes v1.1 from it (only the battery corner changes); this script then adds silkscreen
+four ways. connectors_xt30.py and battery_divider.py make v1.1 from it (small, checked copper changes); this
+script then adds silkscreen
 only, so it cannot touch copper, drills or solder mask.
 
 What it does:
@@ -10,7 +11,7 @@ What it does:
   3. places each logo in a free spot that stays visible with every module plugged in,
   4. refuses to save if a logo would touch a pad, a part outline (courtyard) or other silkscreen text.
 
-Run from this folder, right after battery_pads.py:  python3 add_logos.py
+Run from this folder, right after battery_divider.py:  python3 add_logos.py
 Needs: KiCad 7 (pcbnew Python module), potrace, rsvg-convert, numpy, opencv-python, Pillow, shapely.
 """
 import json, os, subprocess, tempfile
@@ -21,7 +22,7 @@ from shapely.ops import split
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PCB = os.path.normpath(os.path.join(HERE, '..', '..', 'pcb'))
-SRC_BOARD = OUT_BOARD = os.path.join(PCB, 'v1.1', 'kicad', 'tarlAI_pcb_v1.1.kicad_pcb')   # made by battery_pads.py
+SRC_BOARD = OUT_BOARD = os.path.join(PCB, 'v1.1', 'kicad', 'tarlAI_pcb_v1.1.kicad_pcb')   # made by connectors_xt30.py + battery_divider.py
 OUT_DIR = os.path.join(PCB, 'v1.1', 'kicad')
 LOGOS = os.path.join(PCB, 'v1.1', 'logos')
 
@@ -99,7 +100,7 @@ SPOTS = [
     # left middle: under the TB6612, left of the servo labels, above MOTOR LEFT
     ('tarlAI', mask_tarlai, (1.3, 61.4, 18.9, 79.3)),
     # bottom right, in the space the battery XT60 left: YK (BILSEM) and ANKU side by side, between the regulators
-    # (above), the BATTERY 2S label and battery pads (below), the right-motor XT60 (left) and the corner screw hole
+    # (above), the BATTERY 2S label and battery XT30 (below), the right-motor XT30 (left) and the corner screw hole
     ('BILSEM', mask_bilsem, (41.0, 80.15, 55.5, 91.6)),
     ('ANKU',   mask_anku,   (56.4, 80.15, 69.45, 92.7)),
     # inside the Pi outline (so J1's outline is allowed here), between the PLUGS IN FACE DOWN text and the 2x20 socket
@@ -194,7 +195,7 @@ OLD_TEXT = ('tarlAI', 'rover board v1')     # the old top-side name, replaced by
 # (the old text is removed at the very end: in KiCad 7's Python, Board.Remove() breaks later SWIG calls)
 KEEP = [k for k in keepouts() if k[4] not in ['text "%s"' % t for t in OLD_TEXT]]
 if not any(d.GetClass() == 'PCB_TEXT' and d.GetText() in OLD_TEXT for d in board.GetDrawings()):
-    raise SystemExit('logos are already on this board: run battery_pads.py first (it starts again from v1.0)')
+    raise SystemExit('logos are already on this board: run connectors_xt30.py first (it starts again from v1.0)')
 EDGE = board.GetBoardEdgesBoundingBox()
 BW, BH = EDGE.GetWidth() / 1e6 - 0.1, EDGE.GetHeight() / 1e6 - 0.1
 report = []
@@ -247,7 +248,7 @@ def check_back(t, what):
         raise SystemExit(f'{what} at ({x0:.2f},{y0:.2f})-({x1:.2f},{y1:.2f}) collides with: {hits or "board edge"}')
     report.append(f'{what:7s} {x1 - x0:5.1f} x {y1 - y0:4.1f} mm at x {x0:5.1f}-{x1:5.1f}, y {y0:5.1f}-{y1:5.1f} (back)')
 
-# pads and holes that reach the back side (through-hole pads, mounting holes; not the top-only battery pads)
+# pads and holes that reach the back side (through-hole pads, mounting holes)
 BACK_PADS = []
 for f in board.GetFootprints():
     for p in f.Pads():
@@ -263,9 +264,9 @@ check_back(name, 'NAME')
 board.Add(name)
 for d in board.GetDrawings():
     if d.GetClass() == 'PCB_TEXT' and d.GetLayer() == pcbnew.B_SilkS and 'rover board v1' in d.GetText():
-        # board name at the very bottom of the back; "all through-hole" is dropped: the battery pads are surface pads
+        # board name at the bottom of the back, just above the 3 XT30 pin rows (y 95-99 is their pins)
         d.SetText('tarlAI rover board v1.1')
-        d.SetPosition(pcbnew.VECTOR2I(mm(OX + 35.0), mm(OY + 98.3)))
+        d.SetPosition(pcbnew.VECTOR2I(mm(OX + 35.0), mm(OY + 92.6)))
         check_back(d, 'BOTTOM')
 
 for d in list(board.GetDrawings()):

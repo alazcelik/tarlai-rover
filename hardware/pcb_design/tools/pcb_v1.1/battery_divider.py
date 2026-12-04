@@ -18,7 +18,7 @@ ADS1115 module, where the bottom copper is only ground pour. R1's other end take
 already runs along y 59 on the bottom. R2 and C3 reach ground through the pours. Ground stitching vias that would
 sit too near the new pads or tracks are removed, then the pours are refilled. Nothing else is touched.
 
-Run second, from this folder:  python3 battery_divider.py   (after battery_pads.py, before add_logos.py)
+Run second, from this folder:  python3 battery_divider.py   (after connectors_xt30.py, before add_logos.py)
 """
 import math, os, pcbnew
 
@@ -37,7 +37,7 @@ BAT_START = (58.5, 59.0)    # where the existing 1.5 mm BAT+ bottom track turns 
 
 b = pcbnew.LoadBoard(BOARD)
 if any(f.GetReference() in ('R1', 'R2', 'C3') for f in b.GetFootprints()):
-    raise SystemExit('the divider is already on the board: run battery_pads.py first (it rebuilds v1.1 from v1.0)')
+    raise SystemExit('the divider is already on the board: run connectors_xt30.py first (it rebuilds v1.1 from v1.0)')
 net = pcbnew.NETINFO_ITEM(b, 'VBAT_SENSE'); b.Add(net)
 
 def part(lib, name, ref, value, x, y, pads):
