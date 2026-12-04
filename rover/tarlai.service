@@ -1,0 +1,21 @@
+# systemd service: starts the rover program when the Pi boots.
+# USERNAME is replaced with your Pi username during install (see README.md).
+[Unit]
+Description=tarlAI rover web control
+# Wait for Wi-Fi and the pigpio daemon (if installed) before starting.
+After=network-online.target pigpiod.service
+Wants=network-online.target
+
+[Service]
+User=USERNAME
+WorkingDirectory=/home/USERNAME/tarlai/rover
+ExecStart=/home/USERNAME/tarlai/venv/bin/python main.py
+# Print output straight away so `journalctl -u tarlai -f` shows it live.
+Environment=PYTHONUNBUFFERED=1
+# If the program crashes, wait 3 s and start it again.
+Restart=on-failure
+RestartSec=3
+# On stop, systemd sends SIGTERM; main.py catches it and stops the motors.
+
+[Install]
+WantedBy=multi-user.target

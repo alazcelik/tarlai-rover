@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- user-scalable=no: stops the page zooming when you tap the drive buttons quickly -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>tarlAI rover</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header>
+    <h1>tarlAI rover</h1>
+    <span id="link" class="pill bad">connecting…</span>
+  </header>
+
+  <!-- Always-visible emergency stop -->
+  <button id="stop" class="stop">STOP</button>
+
+  <section class="card">
+    <div class="video">
+      <img id="video" alt="live camera view" style="display: none">
+      <p id="video-msg" class="hint" hidden></p>
+    </div>
+    <button id="photo" class="wide primary">📷 Take photo</button>
+    <p id="photo-msg" class="hint"></p>
+  </section>
+
+  <section class="card">
+    <h2>Drive <span id="driver" class="hint"></span></h2>
+    <p class="hint">Hold a button to move. Let go to stop.</p>
+    <div class="dpad">
+      <span></span>
+      <button class="drive" data-throttle="1" data-turn="0">▲</button>
+      <span></span>
+      <button class="drive" data-throttle="0" data-turn="-1">⟲</button>
+      <span class="speed-readout" id="tracks">0 / 0</span>
+      <button class="drive" data-throttle="0" data-turn="1">⟳</button>
+      <span></span>
+      <button class="drive" data-throttle="-1" data-turn="0">▼</button>
+      <span></span>
+    </div>
+    <label>Speed <output id="speed-out">60</output> %
+      <input id="speed" type="range" min="10" max="100" step="5" value="60">
+    </label>
+  </section>
+
+  <section class="card">
+    <h2>Camera head</h2>
+    <label>Pan <output id="pan-out"></output>
+      <input id="pan" type="range" step="10">
+    </label>
+    <label>Tilt <output id="tilt-out"></output>
+      <input id="tilt" type="range" step="10">
+    </label>
+    <button id="center" class="wide">Centre</button>
+  </section>
+
+  <section class="card">
+    <h2>Lift <span id="lift-state" class="hint"></span></h2>
+    <div class="row">
+      <button id="lift-up">UP</button>
+      <button id="lift-down">DOWN</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Soil moisture</h2>
+    <button id="soil" class="wide">Read soil</button>
+    <p id="soil-out" class="big">–</p>
+  </section>
+
+  <section class="card">
+    <h2>Photos <span id="photo-count" class="hint"></span></h2>
+    <div class="row">
+      <button id="refresh">Refresh</button>
+      <a class="button" href="/api/photos.zip">Download all (.zip)</a>
+    </div>
+    <div id="gallery" class="gallery"></div>
+  </section>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

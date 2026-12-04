@@ -1,0 +1,107 @@
+/* Simple phone-first layout. Big buttons because you use it with a thumb, outdoors. */
+:root {
+  --bg: #f3f5f0;
+  --card: #ffffff;
+  --text: #1d2a1f;
+  --muted: #5d6b60;
+  --accent: #2e7d32;
+  --danger: #c62828;
+  --border: #d7ddd4;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121612;
+    --card: #1d231e;
+    --text: #e6ece6;
+    --muted: #9aa79b;
+    --accent: #66bb6a;
+    --danger: #ef5350;
+    --border: #2f3830;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: 0 12px 96px;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, sans-serif;
+  /* Stop long-press menus and text selection while holding drive buttons. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; }
+h1 { font-size: 1.3rem; margin: 0; }
+h2 { font-size: 1.05rem; margin: 0 0 8px; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+.hint { color: var(--muted); font-size: 0.85rem; font-weight: normal; margin: 4px 0; }
+.big { font-size: 1.4rem; margin: 8px 0 0; }
+
+.pill { font-size: 0.8rem; padding: 4px 10px; border-radius: 999px; color: #fff; }
+.pill.ok { background: var(--accent); }
+.pill.bad { background: var(--danger); }
+
+button, .button {
+  font: inherit;
+  font-size: 1.05rem;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+button:active, button.held { background: var(--accent); color: #fff; }
+button:disabled { opacity: 0.5; }
+.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.wide { width: 100%; }
+.row { display: flex; gap: 8px; }
+.row > * { flex: 1; }
+
+/* Emergency stop stays at the bottom of the screen at all times. */
+.stop {
+  position: fixed;
+  left: 12px; right: 12px; bottom: 12px;
+  z-index: 10;
+  background: var(--danger);
+  color: #fff;
+  border: none;
+  font-size: 1.4rem;
+  font-weight: bold;
+  padding: 16px;
+}
+
+.video { background: #000; border-radius: 8px; overflow: hidden; margin-bottom: 8px; aspect-ratio: 4 / 3; }
+.video img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.video p { color: #ccc; padding: 16px; }
+
+.dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  max-width: 320px;
+  margin: 8px auto 12px;
+}
+.dpad button { font-size: 1.8rem; padding: 18px 0; touch-action: none; }
+.speed-readout { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 0.85rem; }
+
+label { display: block; margin: 8px 0; }
+input[type=range] { width: 100%; height: 36px; }
+
+.gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+.photo { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+.photo img { width: 100%; display: block; aspect-ratio: 4 / 3; object-fit: cover; }
+.photo .meta { font-size: 0.75rem; padding: 4px 6px; color: var(--muted); }
+.photo .row { padding: 0 6px 6px; gap: 4px; }
+.photo .row > * { font-size: 0.8rem; padding: 6px; }

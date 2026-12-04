@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Leaf checker: your photo library, results and saved rover address stay local
+desktop/library/
+desktop/settings.json
+*.csv
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
