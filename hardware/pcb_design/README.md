@@ -88,7 +88,11 @@ hole positions); `compare_with_v1.0.py` proves that copper, mask and drills chan
   word "ANKU" on its ribbon are too small to read (ANKU swapped to the smallest spot at the owner's request).
 - Ground stitching vias (0.4 mm holes) under the logos show as small dots. Left in on purpose: removing them
   would mean changing the copper there.
-- Bottom silkscreen text now says v1.1.
+- Back (bottom silkscreen): "Alaz İhsan ÇELİK" in 4 mm letters in the empty space behind the Pi (KiCad's font has
+  the Turkish letters), and "tarlAI rover board v1.1" at the very bottom edge ("all through-hole" dropped: the
+  battery pads are surface pads).
+- ANKU and YK are converted from a soft (grey) version of the picture, enlarged first and cut to black/white only
+  at the final size, which keeps edges cleaner than thresholding the small source pictures.
 - `logos/`: the source pictures (ANKU, BILSEM, Raspberry Pi) and the one-colour tarlAI SVGs the script reads.
 - `fabrication/tarlAI_pcb_v1.1_gerbers.zip`: upload as-is, same order settings as v1.0.
 - `images/tarlAI_pcb_v1.1_preview.png`: drawn from the Gerber files (top and bottom). The copper connection map of

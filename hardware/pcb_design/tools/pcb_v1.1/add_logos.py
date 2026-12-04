@@ -37,21 +37,24 @@ def mask_anku():
     The white page around the round logo must not turn into a white square, so it is flood-filled away."""
     a = np.array(Image.open(os.path.join(LOGOS, 'anku_source.png')).convert('RGB')).astype(int)
     lum = 0.30 * a[..., 0] + 0.59 * a[..., 1] + 0.11 * a[..., 2]
-    silk = lum > 120
+    # Soft (grey) mask instead of black/white: the source is only 471 px wide, and keeping its smooth edges while
+    # it is enlarged, then cutting to black/white at the final size, gives much cleaner letters and lattice lines.
+    silk = np.clip((lum - 80) / 80, 0, 1).astype(np.float32)       # 0 = blue (bare board), 1 = gold/white (ink)
     page = ((lum > 235) * 255).astype(np.uint8)
     h, w = page.shape
     fill_mask = np.zeros((h + 2, w + 2), np.uint8)
     for x, y in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
         if page[y, x] == 255:
             cv2.floodFill(page, fill_mask, (x, y), 128)
-    silk[page == 128] = False
+    silk[page == 128] = 0
     return silk
 
 
 def mask_bilsem():
     """Yasemin Karakaya BILSEM logo: black background becomes bare board, every coloured part becomes silkscreen."""
     a = np.array(Image.open(os.path.join(LOGOS, 'bilsem_source.png')).convert('RGB')).astype(int)
-    return a.max(axis=2) > 90
+    # soft (grey) mask, cut to black/white only at the final size: sharper edges than thresholding the small source
+    return np.clip((a.max(axis=2) - 60) / 60, 0, 1).astype(np.float32)
 
 
 def mask_svg(name, width_px):
@@ -111,7 +114,7 @@ def fit(mask, box):
     s = min((x1 - x0) / w, (y1 - y0) / h)            # mm per source pixel
     W, H = int(round(w * s / PX)), int(round(h * s / PX))
     # resize the soft (grey) version, then threshold: gives smooth edges instead of staircase pixels
-    m = cv2.resize(mask.astype(np.float32), (W, H), interpolation=cv2.INTER_CUBIC) > 0.5
+    m = cv2.resize(mask.astype(np.float32), (W, H), interpolation=cv2.INTER_LANCZOS4) > 0.5
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (int(MIN_FEATURE / PX),) * 2)
     m = cv2.morphologyEx(m.astype(np.uint8), cv2.MORPH_OPEN, k)    # drop specks
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, k).astype(bool)        # close hairline gaps
@@ -227,12 +230,47 @@ for name, make, box, *allowed in SPOTS:
             n_pts += len(pts); n_pieces += 1
     report.append(f'{name:7s} {x1 - x0:5.1f} x {y1 - y0:4.1f} mm at x {x0:5.1f}-{x1:5.1f}, y {y0:5.1f}-{y1:5.1f}  ({n_pieces} pieces, {n_pts} points)')
 
+# ---------- 4. back side (bottom silkscreen, mirrored so it reads correctly from below) ----------
+def back_text(text, x, y, size, bold_mm):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(text); t.SetLayer(pcbnew.B_SilkS); t.SetMirrored(True)
+    t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size))); t.SetTextThickness(mm(bold_mm))
+    t.SetPosition(pcbnew.VECTOR2I(mm(OX + x), mm(OY + y)))
+    return t
+def check_back(t, what):
+    """Back text must keep clear of every pad and hole (they go through the board) and stay inside the board."""
+    bb = t.GetBoundingBox()
+    x0, y0, x1, y1 = bb.GetLeft() / 1e6 - OX, bb.GetTop() / 1e6 - OY, bb.GetRight() / 1e6 - OX, bb.GetBottom() / 1e6 - OY
+    hits = [w for (a, b, c, d, w) in BACK_PADS if a < x1 + CLEARANCE and c > x0 - CLEARANCE
+            and b < y1 + CLEARANCE and d > y0 - CLEARANCE]
+    if hits or x0 < 0.5 or y0 < 0.5 or x1 > BW - 0.5 or y1 > BH - 0.5:
+        raise SystemExit(f'{what} at ({x0:.2f},{y0:.2f})-({x1:.2f},{y1:.2f}) collides with: {hits or "board edge"}')
+    report.append(f'{what:7s} {x1 - x0:5.1f} x {y1 - y0:4.1f} mm at x {x0:5.1f}-{x1:5.1f}, y {y0:5.1f}-{y1:5.1f} (back)')
+
+# pads and holes that reach the back side (through-hole pads, mounting holes; not the top-only battery pads)
+BACK_PADS = []
+for f in board.GetFootprints():
+    for p in f.Pads():
+        if p.IsOnLayer(pcbnew.B_Cu) or p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH:
+            bb = p.GetBoundingBox()
+            BACK_PADS.append((bb.GetLeft() / 1e6 - OX, bb.GetTop() / 1e6 - OY, bb.GetRight() / 1e6 - OX,
+                              bb.GetBottom() / 1e6 - OY, f'{f.GetReference()} pad {p.GetNumber()}'))
+
+# the owner's name, big, in the empty space on the back behind the Pi (Turkish letters: KiCad's font has them)
+NAME = 'Alaz İhsan ÇELİK'
+name = back_text(NAME, 35.0, 12.5, 4.0, 0.6)
+check_back(name, 'NAME')
+board.Add(name)
+for d in board.GetDrawings():
+    if d.GetClass() == 'PCB_TEXT' and d.GetLayer() == pcbnew.B_SilkS and 'rover board v1' in d.GetText():
+        # board name at the very bottom of the back; "all through-hole" is dropped: the battery pads are surface pads
+        d.SetText('tarlAI rover board v1.1')
+        d.SetPosition(pcbnew.VECTOR2I(mm(OX + 35.0), mm(OY + 98.3)))
+        check_back(d, 'BOTTOM')
+
 for d in list(board.GetDrawings()):
-    if d.GetClass() == 'PCB_TEXT':
-        if d.GetLayer() == pcbnew.F_SilkS and d.GetText() in OLD_TEXT:
-            board.Remove(d)                                  # its spot is now the tarlAI logo
-        elif d.GetLayer() == pcbnew.B_SilkS and 'rover board v1' in d.GetText():
-            d.SetText('tarlAI rover board v1.1 - all through-hole')
+    if d.GetClass() == 'PCB_TEXT' and d.GetLayer() == pcbnew.F_SilkS and d.GetText() in OLD_TEXT:
+        board.Remove(d)                                      # its spot is now the tarlAI logo
 
 os.makedirs(OUT_DIR, exist_ok=True)
 board.SetFileName(OUT_BOARD)
