@@ -114,8 +114,9 @@ sed "s|<manifest |<manifest package=\"$PACKAGE\" |" "$ANDROID/AndroidManifest.xm
 #     compile against Android's Java classes, not the computer's. (-Xlint:-options hides a
 #     harmless "Java 8 is old" warning.) core-lambda-stubs.jar lets the code use  x -> ...  lambdas;
 #     d8 turns them into plain classes that every Android version understands.
+#     -parameters is needed because d8 34.0.0 crashes on inner classes compiled without it by Java 21.
 find "$ANDROID/java" "$TMP/gen" -name '*.java' > "$TMP/sources.txt"
-javac -source 8 -target 8 -Xlint:-options -encoding UTF-8 \
+javac -source 8 -target 8 -parameters -Xlint:-options -encoding UTF-8 \
     -bootclasspath "$ANDROID_JAR" -classpath "$BT/core-lambda-stubs.jar" \
     -d "$TMP/classes" @"$TMP/sources.txt"
 

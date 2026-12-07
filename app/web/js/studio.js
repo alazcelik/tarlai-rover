@@ -73,7 +73,8 @@ const Studio = (() => {
 
   // Save text as a file on the computer (the browser shows its normal download).
   function download(filename, text, mime = 'text/plain') {
-    const blob = text instanceof Blob ? text : new Blob([text], { type: mime + ';charset=utf-8' });
+    const type = /charset/.test(mime) ? mime : mime + ';charset=utf-8';
+    const blob = text instanceof Blob ? text : new Blob([text], { type });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;

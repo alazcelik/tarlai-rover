@@ -1,7 +1,18 @@
-# build output and machine-specific files
+# build output (made again by ./build.sh, so never commit it)
 web-build/
-android/local.properties
-android/.gradle/
+dist/
+*.apk
+*.idsig
 android/build/
 android/app/build/
-*.apk
+android/.gradle/
+android/.idea/
+android/*.iml
+android/app/*.iml
+
+# machine-specific: Android Studio writes the SDK path of YOUR computer here
+android/local.properties
+
+# signing keys must never go into git
+*.keystore
+*.jks

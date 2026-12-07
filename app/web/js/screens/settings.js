@@ -110,7 +110,7 @@
       <div class="sec">${t('Demo')}</div>
       <div class="grp">
         ${row('demoSpeed', 'speed', t('Demo speed'), speedText(s.demoSpeed))}
-        ${swRow('demoOffline', 'wifi_off', t('Simulate lost connection'), t('Shows the "Can\'t reach the rover" screen'))}
+        ${swRow('demoOffline', 'wifi_off', t('Simulate lost connection'), t('The app acts as if the rover is out of reach'))}
         <button class="row tap" data-act="charge">
           <span class="ic"><span class="i">battery_charging_full</span></span>
           <span class="t">${t('Charge battery')}<small>${t('Sets the demo battery to {pct}', { pct: 100 })}</small></span>

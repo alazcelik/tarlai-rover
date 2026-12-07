@@ -21,7 +21,7 @@
 
     let map;
     if (s.noMap) map = `<div class="sr-nomap"><span class="i">location_off</span>${esc(t('No map for these photos'))}</div>`;
-    else if (window.FieldMap) map = FieldMap.svg(s, { orient: 'landscape', mode: 'leaf' });
+    else if (typeof FieldMap !== 'undefined') map = FieldMap.svg(s, { orient: 'landscape', mode: 'leaf' });
     else map = `<div class="sr-nomap">${esc(t('Map not available'))}</div>`;
 
     const bar = st.ok + st.mid + st.bad;
@@ -63,7 +63,7 @@
         <div><div class="sr-lab">${esc(t('{n} photos checked', { n: scored.length }))}</div>${stack}
           <div class="sr-keys"><span><i class="dot h-ok"></i>${esc(t('{n} healthy', { n: st.ok }))}</span><span><i class="dot h-mid"></i>${esc(t('{n} check', { n: st.mid }))}</span><span><i class="dot h-bad"></i>${esc(t('{n} unhealthy', { n: st.bad }))}</span></div></div>
         <div><div class="sr-lab">${esc(t('Average soil moisture'))}</div><div class="sr-big num">${pctHtml(st.soilAvg)}</div></div>
-        <div><div class="sr-lab">${esc(t('Driest spot'))}</div><div class="sr-big num">${st.driest ? pctHtml(st.driest.soil) : '—'}${st.driest ? `<small>${esc(st.driest.row != null ? t('row {n}', { n: st.driest.row }) : photoNo(st.driest))}</small>` : ''}</div></div>
+        <div><div class="sr-lab">${esc(t('Driest spot'))}</div><div class="sr-big num">${st.driest ? pctHtml(st.driest.soil) : '—'}${st.driest ? `<small class="sr-at">${esc(st.driest.row != null ? t('row {n}', { n: st.driest.row }) : photoNo(st.driest))}</small>` : ''}</div></div>
       </section>
 
       <section class="sr-sec sr-mapsec">

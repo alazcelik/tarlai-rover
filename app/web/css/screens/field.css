@@ -21,7 +21,7 @@
 .scr-field .f-map{position:relative;flex:1 1 auto;min-height:250px;margin-top:12px;background:#EDE9DD;overflow:hidden;touch-action:none}
 .scr-field .f-map.nomap{touch-action:auto;overflow-y:auto}
 /* The SVG wrapper: leaves a strip at the top for the legend and at the bottom for the sheet's rounded edge. */
-.scr-field .f-zoom{position:absolute;left:0;right:0;top:46px;bottom:28px;transform-origin:0 0;will-change:transform}
+.scr-field .f-zoom{position:absolute;left:0;right:0;top:40px;bottom:22px;transform-origin:0 0;will-change:transform}
 .scr-field .f-map.nomap .f-zoom{position:static;transform:none!important;padding:52px 0 40px}
 .scr-field .f-zoom .fmap{display:block}
 .scr-field .f-zoom .pin{cursor:pointer}
@@ -103,6 +103,23 @@
 .scr-field-sheet .f-pickst{display:flex;gap:8px;font-size:12px;font-weight:700;color:var(--ink2)}
 .scr-field-sheet .f-pickst span{display:flex;align-items:center;gap:3px}
 .scr-field-sheet .f-check{color:var(--leaf);font-size:20px}
+
+/* ---- short phones (~360x740): a tighter header and sheet so the map keeps more room */
+@media (max-height:780px){
+  .scr-field .hdr h1{font-size:20px}
+  .scr-field .seg{margin-top:10px}
+  .scr-field .seg a{height:36px}
+  .scr-field .f-map{margin-top:8px;min-height:230px}
+  .scr-field .grab{margin-bottom:10px}
+  .scr-field .ph{width:80px;height:80px;border-radius:16px}
+  .scr-field .f-sheet h3{font-size:15px}
+  .scr-field .score b{font-size:28px}
+  .scr-field .meta{margin-top:4px}
+  .scr-field .mix{margin-top:10px}
+  .scr-field .acts{margin-top:10px}
+  .scr-field .acts .btn{height:44px}
+  .scr-field .f-sheet{padding-bottom:12px}
+}
 
 /* ---- dark mode: the mockup used a few fixed light colours */
 html[data-theme=dark] .scr-field .seg{background:#1E2922}

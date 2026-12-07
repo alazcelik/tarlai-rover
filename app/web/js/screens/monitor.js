@@ -187,7 +187,7 @@
     const [sigI, sigW] = signalWord(st.signal);
     set('.sig-i', sigI); set('.sig', sigW);
     set('.lv', t('LIVE · Pan {p}° Tilt {t}°', { p: fmtDeg(st.pan), t: fmtDeg(st.tilt) }));
-    show('.hint', canLook());
+    show('.hint', !m);     // the hint is only needed when nothing else is going on
     root.classList.toggle('can-look', canLook());
 
     // Mini map (redrawing the whole SVG about twice a second is cheap enough)
@@ -196,7 +196,7 @@
     const now = performance.now();
     if (mapOn && (now - lastMapAt > 480 || mapSid !== s.id)) {
       lastMapAt = now; mapSid = s.id;
-      $('.map .svgbox', root).innerHTML = FieldMap.svg(s, { orient: 'landscape', live: m.state !== 'done', mode: 'leaf' });
+      $('.map .svgbox', root).innerHTML = FieldMap.svg(s, { orient: 'landscape', live: true, mode: 'leaf', slice: true });
     }
 
     missionCard(st, m, s);
@@ -226,7 +226,7 @@
       k = t('Mission · scanning'); left = minutesText(secondsLeft(m));
       const toStop = m.nextStop - m.d;
       next = m.nextStop > L ? t('Last part of the route') :
-        toStop < 1 ? t('Next stop in less than 1 m: photo + soil reading') : t('Next stop in {n} m: photo + soil reading', { n: Math.round(toStop) });
+        t('Next stop in {n} m: photo + soil reading', { n: Math.max(1, Math.round(toStop)) });
     } else if (m.state === 'paused') {
       k = t('Mission · paused'); left = t('Paused'); icon = 'pause_circle';
       next = t('Tap Resume to carry on');
@@ -243,7 +243,8 @@
     } else {   // done
       k = t('Mission · finished'); title = t('Back at the start'); icon = 'check_circle';
       left = s && s.end ? fmtMin(s.end - s.start) : '';
-      next = t('{n} photos · {d} m driven', { n: s ? s.photos.length : 0, d: Math.round(m.d) });
+      const n = s ? s.photos.length : 0;
+      next = t(n === 1 ? '1 photo · {d} m driven' : '{n} photos · {d} m driven', { n, d: Math.round(m.d) });
     }
     set('.mission .k', k);
     set('.mission .t', esc(title));

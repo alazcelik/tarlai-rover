@@ -20,7 +20,7 @@ Object.assign(I18N_TR, {
   "Demo": "Deneme",
   "Demo speed": "Deneme hızı",
   "Simulate lost connection": "Bağlantı kopmuş gibi yap",
-  "Shows the \"Can't reach the rover\" screen": "\"Robota bağlanılamıyor\" ekranını gösterir",
+  "The app acts as if the rover is out of reach": "Uygulama robot menzil dışındaymış gibi davranır",
   "Charge battery": "Pili doldur",
   "Sets the demo battery to {pct}": "Deneme pilini {pct} yapar",
   "Reset demo data": "Deneme verilerini sıfırla",

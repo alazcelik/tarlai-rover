@@ -25,3 +25,14 @@ android {
     // so there is only ever one copy to edit.
     sourceSets { main { assets.srcDirs = ["../../web-build"] } }
 }
+
+// Android Studio users: copy app/web into app/web-build before every build (the same copy
+// build.sh makes, minus test files), so pressing Run always ships the latest screens.
+def syncWeb = tasks.register("syncWeb", Sync) {
+    from("../../web") {
+        exclude "**/test/**", "**/tests/**", "**/__tests__/**", "**/*.test.js", "**/*.spec.js",
+                "**/*_test.*", "**/test_*", "**/test-*", "**/.*", "**/*.map", "**/*~"
+    }
+    into("../../web-build")
+}
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn syncWeb }

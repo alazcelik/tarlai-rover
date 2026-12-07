@@ -106,5 +106,5 @@ html[data-theme=dark] .scr-monitor .map{background:#111913}
   .scr-monitor .mission{flex:none;order:1}
   .scr-monitor .ctrl{order:2;width:auto;margin:0;flex-direction:row}
   .scr-monitor .ctrl .cbtn{flex:1}
-  .scr-monitor .map{order:3;width:100%;height:auto;aspect-ratio:236/158;max-height:260px;flex:none}
+  .scr-monitor .map{order:3;width:100%;height:auto;flex:1 0 150px;max-height:300px}  /* takes the space that is left */
 }

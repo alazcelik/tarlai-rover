@@ -132,6 +132,7 @@
       let start = null;
       stage.addEventListener('pointerdown', e => {
         if (e.target.closest('button, .ph-tog, .ph-top')) return;
+        e.preventDefault();   // stops the browser starting an image drag, which would cancel the swipe
         start = { x: e.clientX, y: e.clientY, id: e.pointerId };
         stage.setPointerCapture(e.pointerId);
         if (mode === 'compare') moveSplit(e);
