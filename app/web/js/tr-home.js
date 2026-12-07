@@ -50,6 +50,7 @@ Object.assign(I18N_TR, { "Start now": "Başlat" });
 // Dashboard below the last-mission card.
 Object.assign(I18N_TR, {
   "Field location": "Tarla konumu",
+  "Soil moisture": "Toprak nemi",
   "Field health over time": "Tarlanın sağlığı zamanla",
   "Rover status": "Robot durumu",
   "See all": "Tümünü gör",

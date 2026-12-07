@@ -194,7 +194,7 @@ html[data-theme=dark] .scr-home .gmap{background:#111913}
 html[data-theme=dark] .scr-home .delta.down{color:#F0C46A}
 .scr-home .chart{display:block;margin-top:10px;overflow:visible}
 .scr-home .chart .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
-.scr-home .chart .sb{fill:var(--soil-soft)}
+.scr-home .chart .sb{fill:var(--soil);opacity:.28}
 .scr-home .chart .ha{fill:var(--leaf);opacity:.08}
 .scr-home .chart .hl{fill:none;stroke:var(--leaf);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 .scr-home .chart .hd{fill:var(--card);stroke:var(--leaf);stroke-width:2}
