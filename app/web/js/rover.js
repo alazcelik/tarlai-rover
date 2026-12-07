@@ -95,6 +95,7 @@ class DemoRover extends Emitter {
     await Photos.prepare(photo);
     const r = Photos.result(photo);
     Object.assign(photo, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+    if (r.ai) { photo.ai = r.ai; if (typeof AI !== 'undefined' && AI.combine) photo.cls = AI.combine(photo.cls, r.ai); }
     const cur = Sessions.get(m.sid);
     cur.photos.push(photo); cur.dist = m.d;
     Sessions.update(cur);

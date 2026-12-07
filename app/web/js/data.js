@@ -77,6 +77,7 @@ function soilAt(x, y, day = 0) {
 // ------------------------------------------------------------------ demo photos
 // The demo rover has no camera, so its "photos" are parts of a few stock pictures.
 // Each stop along the route always shows the same plant (so "same spot, earlier" makes sense).
+const STOCK_MODE = {};   // img name -> 'leaf' for close-up leaf pictures (default 'field')
 const STOCK = { trays: 'assets/photos/trays.jpg', corn: 'assets/photos/corn.jpg', hills: 'assets/photos/hills.jpg',
   pots: 'assets/photos/pots.jpg', rows: 'assets/photos/rows.jpg' };
 function stockFor(d, sessionSeed) {
@@ -109,18 +110,22 @@ const Photos = (() => {
   const thumbs = {}, results = {};
   const key = p => p.src ? p.src : p.img + ':' + [p.crop.x, p.crop.y, p.crop.w].map(v => v.toFixed(3)).join(',');
   const srcOf = p => p.src || STOCK[p.img];
+  // Close-up leaf photos use the close-up method; wide field photos the field method.
+  const modeOf = p => p.mode || (p.src || (STOCK_MODE[p.img] === 'leaf') ? 'leaf' : 'field');
   async function prepare(p) {
     const k = key(p);
     if (thumbs[k]) return;
     const im = await Images.load(srcOf(p));
-    const r = Leaf.analyse(im, p.crop, p.src ? 'leaf' : 'field');
+    const r = Leaf.analyse(im, p.crop, modeOf(p));
+    // The AI model (js/ai.js), if loaded, names the disease. It adds r.ai = {...}.
+    if (typeof AI !== 'undefined') { try { r.ai = await AI.classify(im, p.crop); } catch (e) { console.warn('AI', e); } }
     results[k] = r;
     thumbs[k] = Leaf.draw(im, p.crop, 480, Math.round(480 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .82);
   }
   function thumb(p) { return thumbs[key(p)] || ''; }
   async function big(p, colour) {
     const im = await Images.load(srcOf(p));
-    if (colour) return Leaf.colourMap(im, p.crop, results[key(p)] || Leaf.analyse(im, p.crop, p.src ? 'leaf' : 'field'), 1200).toDataURL('image/jpeg', .85);
+    if (colour) return Leaf.colourMap(im, p.crop, results[key(p)] || Leaf.analyse(im, p.crop, modeOf(p)), 1200).toDataURL('image/jpeg', .85);
     return Leaf.draw(im, p.crop, 1200, Math.round(1200 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .88);
   }
   function result(p) { return results[key(p)]; }
@@ -131,11 +136,12 @@ const Photos = (() => {
 const Settings = (() => {
   const DEFAULTS = {
     theme: 'system', lang: 'tr', photoEvery: 3, soilEvery: 'stop', returnAt: 25,
-    notifyBad: true, notifyDone: true, roverName: 'Field rover',
+    notifyBad: true, notifyDone: true, roverName: 'Tarlabot V2',
     mode: 'demo', address: '192.168.4.1:8000', demoSpeed: 4, demoOffline: false,
     soilCalibrated: Date.now() - 3 * 864e5,
   };
   let s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tarlai.settings') || '{}') };
+  if (s.roverName === 'Field rover') s.roverName = DEFAULTS.roverName;   // old default name
   const subs = [];
   return {
     get: k => s[k],
@@ -205,7 +211,10 @@ async function analyseSession(s) {
   for (const p of s.photos) {
     await Photos.prepare(p);
     const r = Photos.result(p);
-    if (r) Object.assign(p, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+    if (r) {
+      Object.assign(p, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+      if (r.ai) { p.ai = r.ai; if (typeof AI !== 'undefined' && AI.combine) p.cls = AI.combine(p.cls, r.ai); }
+    }
   }
   return s;
 }
@@ -244,3 +253,17 @@ function sameSpot(p, sid) {
   return Sessions.all().filter(s => s.id !== sid).flatMap(s => s.photos.filter(q => Math.abs(q.d - p.d) < 0.6).map(q => ({ ...q, sid: s.id, start: s.start })))
     .sort((a, b) => a.t - b.t);
 }
+
+// ------------------------------------------------------------------ GPS
+// Where the demo field is on Earth: a farm plot on the Konya plain (Türkiye).
+// Field metres (x to the east along the rows, y to the south) -> latitude / longitude.
+// The real rover will send real GPS positions instead.
+const FIELD_GEO = {
+  lat: 37.94215, lon: 32.55870,          // field corner (x = 0, y = 0)
+  rotDeg: 12,                            // the rows run 12 degrees north of east
+  toLatLon(x, y) {
+    const a = this.rotDeg * Math.PI / 180;
+    const east = x * Math.cos(a) + y * Math.sin(a), north = x * Math.sin(a) - y * Math.cos(a);
+    return [this.lat + north / 111320, this.lon + east / (111320 * Math.cos(this.lat * Math.PI / 180))];
+  },
+};

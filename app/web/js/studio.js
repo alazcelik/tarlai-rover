@@ -125,13 +125,13 @@ const Studio = (() => {
       if (st.kind === 'demo') text = t('Demo rover');
       else text = t('Online') + ' · ' + String(Settings.get('address') || '').replace(/^https?:\/\//, '').replace(/:\d+$/, '');
     }
-    const name = Settings.get('roverName') || 'Field rover';
+    const name = Settings.get('roverName') || 'Tarlabot V2';
     const key = name + '|' + text + '|' + dot + '|' + lang();
     if (!force && key === lastRov) return;
     lastRov = key;
     const nm = $('#rovName'), stEl = $('#rovStatus');
     if (!nm) return;
-    nm.textContent = name === 'Field rover' ? t(name) : name;
+    nm.textContent = name === 'Tarlabot V2' ? t(name) : name;
     stEl.innerHTML = `<i class="dot" style="background:${dot}"></i>${esc(text)}`;
   }
 

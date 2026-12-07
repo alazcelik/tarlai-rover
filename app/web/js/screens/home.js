@@ -16,8 +16,8 @@
 
   // The default name is translated; a name the user typed is shown as it is.
   function roverName() {
-    const n = Settings.get('roverName') || 'Field rover';
-    return n === 'Field rover' ? t(n) : n;
+    const n = Settings.get('roverName') || 'Tarlabot V2';
+    return n === 'Tarlabot V2' ? t(n) : n;
   }
   // Built-in names ("Tomato rows") are translated; names the user typed are shown as typed.
   function nameOf(n) { return lang() === 'tr' && I18N_TR[n] === undefined ? n : t(n); }

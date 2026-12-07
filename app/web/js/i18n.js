@@ -47,6 +47,7 @@ const I18N_TR = {
 "Check again after watering.":"Suladıktan sonra tekrar kontrol et.",
 "Have a closer look at this plant.":"Bu bitkiye yakından bak.",
 "From rover":"Robottan",
+"Tarlabot V2":"Tarlabot V2",
 };
 
 function lang() { return Settings.get('lang') === 'en' ? 'en' : 'tr'; }

@@ -18,7 +18,7 @@
   const shortDay = ms => new Date(ms).toDateString() === new Date().toDateString() ? t('today')
     : new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
   // The default name is a built-in English text, so translate it; a name the user typed stays as it is
-  const roverName = () => Settings.get('roverName') === 'Field rover' ? t('Field rover') : Settings.get('roverName');
+  const roverName = () => Settings.get('roverName') === 'Tarlabot V2' ? t('Tarlabot V2') : Settings.get('roverName');
   const speedText = n => n === 1 ? t('Real speed 1×') : n === 4 ? t('Fast 4×') : t('Very fast 10×');
 
   // Small HTML builders so the template below stays readable
