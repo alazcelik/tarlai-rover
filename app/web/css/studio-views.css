@@ -56,7 +56,10 @@ html[data-theme=dark] .sv-view .sv-chips .chip.on{background:var(--sprout);color
 .sv-cap1{display:flex;align-items:baseline;gap:8px;min-width:0}
 .sv-cap1 span{margin-left:auto;flex:none}
 .sv-cap b{font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sv-cap span{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-cap>span,.sv-cap1>span{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-cap .sv-ai{margin-top:5px;display:flex;min-width:0}
+.sv-cap .sv-ai .ai-chip{height:23px;font-size:11.5px;padding:0 8px 0 6px}
+.sv-cap .sv-ai .ai-chip .i{font-size:14px}
 html[data-theme=dark] .sv-badge{background:rgba(23,32,26,.92)}
 html[data-theme=dark] .sv-card:hover{box-shadow:0 6px 18px rgba(0,0,0,.4)}
 
@@ -133,6 +136,18 @@ html[data-theme=dark] .sv-bar{fill-opacity:.45}
 .sv-worst img{width:48px;height:36px;border-radius:7px;object-fit:cover}
 .sv-worst .tl{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--ink)}
 .tl{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
+
+/* diseases found panel */
+.sv-dislist{padding:12px 20px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 20px}
+.sv-disrow{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sv-disinfo{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
+.sv-disinfo b{font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv-discrop{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink2);flex:none}
+.sv-disnum{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--brown);flex:none}
+.sv-disbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}
+.sv-disbar>i{display:block;height:100%;border-radius:4px;background:var(--brown)}
+html[data-theme=dark] .sv-disnum{color:#E9A47A}
+html[data-theme=dark] .sv-disbar>i{background:#E0844E}
 
 /* narrower windows: the "worse" list goes under the chart */
 @media (max-width:1280px){ .sv-mid{grid-template-columns:1fr} .sv-worse{max-height:none} .sv-worselist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))} }

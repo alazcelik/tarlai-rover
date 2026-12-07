@@ -41,9 +41,43 @@
       <span class="ck"><span class="i">check</span></span>
     </button>`;
 
+  let activeModelCache = null;
+  const trText = s => (s && lang() === 'tr' && I18N_TR[s] !== undefined) ? I18N_TR[s] : (s || '');
+  const modelName = m => {
+    if (!m) return t('Leaf disease AI');
+    if (lang() === 'tr' && (m.tr_name || m.tr || m.name_tr)) return m.tr_name || m.tr || m.name_tr;
+    return trText(m.name || m.title || m.id || '');
+  };
+  const modelDesc = m => {
+    if (!m) return '';
+    if (lang() === 'tr' && (m.tr_description || m.desc_tr || m.description_tr)) return m.tr_description || m.desc_tr || m.description_tr;
+    return trText(m.description || m.desc || '');
+  };
+  const isCustomModel = m => !!(m && (m.custom || m.kind === 'custom' || m.source === 'custom' || String(m.id || '').startsWith('custom')));
+  const isColabPack = m => {
+    if (!m || isCustomModel(m)) return false;
+    if (m.installed !== undefined) return !m.installed;
+    if (m.kind) return m.kind === 'colab' || m.kind === 'pack';
+    return !!m.trainable || m.colab === true;
+  };
+  const classCountOf = (m, st) => (m && (m.classCount || m.numClasses || (Array.isArray(m.classes) ? m.classes.length : m.classes)))
+    || (st && st.meta && st.meta.classes && st.meta.classes.length) || null;
+  function aiRowSummary() {
+    const st = typeof AI !== 'undefined' && AI.status ? AI.status() : { ready: false, error: null, ms: 0, meta: null };
+    const raw = typeof ModelLib !== 'undefined' && ModelLib.active ? ModelLib.active() : null;
+    const act = (raw && typeof raw.then !== 'function' ? raw : null) || activeModelCache;
+    const metaTitle = st.meta && (st.meta.name || st.meta.title || st.meta.model);
+    const name = act ? modelName(act) : (metaTitle || t('Leaf disease AI'));
+    const cls = classCountOf(act, st);
+    const state = st.error ? t('Error') : st.ready ? t('Ready') : t('Loading…');
+    const sub = (cls ? t('{n} classes', { n: cls }) + ' · ' : '') + state;
+    return { name, sub };
+  }
+
   function html() {
     const s = Settings.all();
     const demo = s.mode !== 'real';
+    const aiInfo = aiRowSummary();
     const theme = (k, icon, label) =>
       `<button class="tap ${s.theme === k ? 'on' : ''}" data-theme-set="${k}"><span class="i">${icon}</span>${t(label)}</button>`;
     const flag = txt => `<span class="flag">${txt}</span>`;
@@ -87,6 +121,15 @@
         ${row('photoEvery', 'photo_camera', t('Photo every'), photoText(s.photoEvery))}
         ${row('soilEvery', 'water_drop', t('Soil reading'), soilText(s.soilEvery))}
         ${row('returnAt', 'battery_alert', t('Come back at battery'), pct(s.returnAt))}
+      </div>
+
+      <div class="sec">${t('AI & Models')}</div>
+      <div class="grp">
+        <button class="row tap" data-act="models">
+          <span class="ic"><span class="i">biotech</span></span>
+          <span class="t">${t('Model library')}<small class="ai-row-sub">${esc(aiInfo.sub)}</small></span>
+          <span class="v ai-row-name">${esc(aiInfo.name)}<span class="i">chevron_right</span></span>
+        </button>
       </div>
 
       <div class="sec">${t('Notifications')}</div>
@@ -186,6 +229,200 @@
     });
   }
 
+  async function refreshActiveCache() {
+    if (typeof ModelLib !== 'undefined' && ModelLib.active) {
+      try { activeModelCache = await ModelLib.active(); } catch (_) {}
+      screen.update(Rover.state);
+    }
+  }
+
+  async function applyModelChange(toastText) {
+    if (typeof Segment !== 'undefined' && Segment.clearCache) Segment.clearCache();
+    Photos.clearCache?.();
+    if (typeof AI !== 'undefined' && AI.reload) await AI.reload();
+    await refreshActiveCache();
+    if (toastText) App.toast(toastText, { icon: 'biotech', kind: 'ok' });
+  }
+
+  function modelsSheet() {
+    if (typeof AI !== 'undefined' && AI.load && !AI.ready && !AI.error) AI.load();
+    let onnxFile = null, jsonFile = null, busy = false, errMsg = '';
+    const el = App.sheet(`<div class="set-sheet ai-msheet"><p>${t('Loading…')}</p></div>`);
+
+    async function draw() {
+      if (!el.isConnected) return;
+      const st = typeof AI !== 'undefined' && AI.status ? AI.status() : { ready: false, error: null, ms: 0, meta: null };
+      let list = typeof ModelLib !== 'undefined' && ModelLib.list ? await ModelLib.list() : [];
+      let act = typeof ModelLib !== 'undefined' && ModelLib.active ? await ModelLib.active() : null;
+      if (act) activeModelCache = act;
+      if (!el.isConnected) return;
+      if (!Array.isArray(list)) list = [];
+      const activeId = (act && act.id) || (st.meta && st.meta.model) || '';
+      const installed = list.filter(m => !isColabPack(m));
+      const packs = list.filter(m => isColabPack(m));
+      const dotCls = st.error ? 'err' : st.ready ? 'ok' : 'wait';
+      const stTxt = st.error ? t('Error') : st.ready ? t('Ready') : t('Loading…');
+      const actName = act ? modelName(act) : (st.meta && (st.meta.name || st.meta.title || st.meta.model)) ? (st.meta.name || st.meta.title || st.meta.model) : t('Leaf disease AI');
+      const actCls = classCountOf(act, st);
+
+      const installedHtml = installed.length ? installed.map(m => {
+        const on = m.id === activeId;
+        const custom = isCustomModel(m);
+        const nCls = classCountOf(m, on ? st : null);
+        const desc = modelDesc(m);
+        const sub = [nCls ? t('{n} classes', { n: nCls }) : '', desc].filter(Boolean).join(' · ');
+        return `
+          <div class="ai-mrow${on ? ' on' : ''}">
+            <button class="lang tap${on ? ' on' : ''}" data-msel="${esc(m.id)}" ${busy ? 'disabled' : ''}>
+              <span class="ic"><span class="i">${custom ? 'tune' : 'biotech'}</span></span>
+              <span class="t">
+                <span class="ai-mtitle">${esc(modelName(m))}${custom ? ` <em class="ai-mbadge">${esc(t('Custom'))}</em>` : ''}</span>
+                ${sub ? `<small>${esc(sub)}</small>` : ''}
+              </span>
+              <span class="ck"><span class="i">check</span></span>
+            </button>
+            ${custom ? `<button class="ai-mdel tap" data-mdel="${esc(m.id)}" aria-label="${esc(t('Delete'))}" ${busy ? 'disabled' : ''}><span class="i">delete</span></button>` : ''}
+          </div>`;
+      }).join('') : `
+        <div class="ai-mrow on">
+          <div class="lang on">
+            <span class="ic"><span class="i">biotech</span></span>
+            <span class="t"><span class="ai-mtitle">${esc(actName)}</span>${actCls ? `<small>${esc(t('{n} classes', { n: actCls }))}</small>` : ''}</span>
+            <span class="ck"><span class="i">check</span></span>
+          </div>
+        </div>`;
+
+      const packsHtml = packs.length ? `
+        <div class="ai-mlab">${esc(t('Colab-trainable packs'))}</div>
+        <div class="grp ai-packs">${packs.map(p => {
+          const nCls = classCountOf(p, null);
+          const desc = modelDesc(p);
+          const url = p.colabUrl || p.url || '';
+          return `
+            <div class="ai-pack">
+              <div class="ai-pack-top">
+                <b>${esc(modelName(p))}</b>
+                <span class="ai-cbadge">${esc(t('Train in Colab'))}</span>
+              </div>
+              ${desc || nCls ? `<small>${esc([nCls ? t('{n} classes', { n: nCls }) : '', desc].filter(Boolean).join(' · '))}</small>` : ''}
+              ${url && navigator.onLine ? `<a class="ai-clink" href="${esc(url)}" target="_blank" rel="noopener noreferrer"><span class="i">open_in_new</span>${esc(t('Open in Colab'))}</a>` : ''}
+            </div>`;
+        }).join('')}</div>` : '';
+
+      el.innerHTML = `
+        <div class="set-sheet ai-msheet">
+          <h2>${esc(t('Model library'))}</h2>
+          <div class="ai-mstat">
+            <i class="dot ${dotCls}"></i>
+            <span><b>${esc(actName)}</b>${actCls ? ` · ${esc(t('{n} classes', { n: actCls }))}` : ''} · ${esc(stTxt)}${st.ready && st.ms ? ` (${st.ms} ms)` : ''}</span>
+          </div>
+          ${st.error ? `<p class="ai-merr">${esc(st.error)}</p>` : ''}
+
+          <div class="ai-mlab">${esc(t('Installed models'))}</div>
+          <div class="grp">${installedHtml}</div>
+
+          <div class="ai-mlab">${esc(t('Import custom model'))}</div>
+          <div class="ai-imp">
+            <input type="file" accept=".onnx" class="ai-f-onnx" hidden>
+            <input type="file" accept=".json" class="ai-f-json" hidden>
+            <div class="ai-fpicks">
+              <button type="button" class="ai-fbtn tap" data-pick="onnx" ${busy ? 'disabled' : ''}>
+                <span class="i">neurology</span>
+                <span><b>.onnx</b><small>${esc(onnxFile ? onnxFile.name : t('Choose ONNX model file'))}</small></span>
+              </button>
+              <button type="button" class="ai-fbtn tap" data-pick="json" ${busy ? 'disabled' : ''}>
+                <span class="i">data_object</span>
+                <span><b>.json</b><small>${esc(jsonFile ? jsonFile.name : t('Choose metadata JSON file'))}</small></span>
+              </button>
+            </div>
+            ${errMsg ? `<p class="ai-merr">${esc(errMsg)}</p>` : ''}
+            <button type="button" class="btn primary tap" data-act="import" ${busy ? 'disabled' : ''}>
+              <span class="i">upload_file</span>${esc(busy ? t('Loading…') : t('Import model (.onnx + .json)'))}
+            </button>
+          </div>
+
+          ${packsHtml}
+          <p class="ai-colab-note"><span class="ai-cbadge">${esc(t('Train in Colab'))}</span><span>${esc(t('Train new crops with {file}, then import the exported files above.', { file: 'ai/tarlai_train_colab.ipynb' }))}</span></p>
+        </div>`;
+    }
+
+    el.addEventListener('change', e => {
+      if (e.target.classList.contains('ai-f-onnx') && e.target.files[0]) {
+        onnxFile = e.target.files[0]; errMsg = ''; draw();
+      } else if (e.target.classList.contains('ai-f-json') && e.target.files[0]) {
+        jsonFile = e.target.files[0]; errMsg = ''; draw();
+      }
+    });
+
+    el.addEventListener('click', async e => {
+      if (busy) return;
+      const pick = e.target.closest('[data-pick]');
+      if (pick) {
+        const inp = $(pick.dataset.pick === 'onnx' ? '.ai-f-onnx' : '.ai-f-json', el);
+        if (inp) inp.click();
+        return;
+      }
+      const del = e.target.closest('[data-mdel]');
+      if (del && typeof ModelLib !== 'undefined' && ModelLib.remove) {
+        const id = del.dataset.mdel;
+        const curAct = ModelLib.active ? await ModelLib.active() : null;
+        const wasActive = curAct && curAct.id === id;
+        busy = true; errMsg = ''; draw();
+        try {
+          await ModelLib.remove(id);
+          if (wasActive) await applyModelChange(t('Model removed'));
+          else { await refreshActiveCache(); App.toast(t('Model removed'), { icon: 'delete', kind: 'ok' }); }
+        } catch (err) {
+          errMsg = String(err && err.message || err);
+        }
+        busy = false; draw();
+        return;
+      }
+      const sel = e.target.closest('[data-msel]');
+      if (sel && typeof ModelLib !== 'undefined' && ModelLib.select) {
+        const id = sel.dataset.msel;
+        const curAct = ModelLib.active ? await ModelLib.active() : null;
+        if (curAct && curAct.id === id) return;
+        busy = true; errMsg = ''; draw();
+        try {
+          const picked = await ModelLib.select(id);
+          const nextAct = picked || (ModelLib.active ? await ModelLib.active() : null);
+          await applyModelChange(t('Model switched to {name}', { name: nextAct ? modelName(nextAct) : id }));
+        } catch (err) {
+          errMsg = String(err && err.message || err);
+          App.toast(errMsg || t('Could not switch model'), { icon: 'error', kind: 'bad' });
+        }
+        busy = false; draw();
+        return;
+      }
+      const imp = e.target.closest('[data-act=import]');
+      if (imp) {
+        if (!onnxFile) { const inp = $('.ai-f-onnx', el); if (inp) inp.click(); return; }
+        if (!jsonFile) { const inp = $('.ai-f-json', el); if (inp) inp.click(); return; }
+        if (typeof ModelLib === 'undefined' || !ModelLib.importCustom) {
+          errMsg = t('Model library is not available.'); draw(); return;
+        }
+        busy = true; errMsg = ''; draw();
+        try {
+          const imported = await ModelLib.importCustom(onnxFile, jsonFile);
+          if (imported && imported.id && ModelLib.select) {
+            const curAct = ModelLib.active ? await ModelLib.active() : null;
+            if (!curAct || curAct.id !== imported.id) await ModelLib.select(imported.id);
+          }
+          const name = imported ? modelName(imported) : onnxFile.name;
+          onnxFile = null; jsonFile = null;
+          await applyModelChange(t('Model imported: {name}', { name }));
+        } catch (err) {
+          errMsg = String(err && err.message || err);
+          App.toast(errMsg || t('Could not import model'), { icon: 'error', kind: 'bad' });
+        }
+        busy = false; draw();
+      }
+    });
+
+    draw();
+  }
+
   async function onClick(e) {
     const b = e.target.closest('button');
     if (!b || !rootEl.contains(b)) return;
@@ -211,6 +448,7 @@
       case 'returnAt':
         return choose(t('Come back at battery'), RETURN_AT, Settings.get('returnAt'), pct, v => save('returnAt', v),
           t('When the battery gets this low, the rover drives back to the start by itself.'));
+      case 'models': return modelsSheet();
       case 'demoSpeed':
         return choose(t('Demo speed'), DEMO_SPEED, Settings.get('demoSpeed'), speedText, v => save('demoSpeed', v));
       case 'name': {
@@ -242,19 +480,30 @@
       root.innerHTML = html();
       root.addEventListener('click', onClick);
       if (keepScroll != null) { $('.body', root).scrollTop = keepScroll; keepScroll = null; }
+      if (typeof AI !== 'undefined' && AI.load && !AI.ready && !AI.error) AI.load();
+      refreshActiveCache();
       screen.update(Rover.state);
     },
-    // Live connection dot next to the address (cheap: only touches two elements)
+    // Live connection dot + AI model status (cheap: only touches text when changed)
     update(st) {
       if (!rootEl) return;
       const dot = $('.conn .dot', rootEl), txt = $('.conn .ctext', rootEl);
-      if (!dot) return;
-      // In demo mode the address is not used, so say that instead of a misleading "Connected"
-      const demo = Settings.get('mode') !== 'real';
-      const on = !!(st && st.connected);
-      dot.className = 'dot ' + (demo ? 'none' : on ? 'on' : 'off');
-      const label = demo ? t('Only used by the real rover') : on ? t('Connected') : t('Not connected');
-      if (txt.textContent !== label) txt.textContent = label;
+      if (dot && txt) {
+        // In demo mode the address is not used, so say that instead of a misleading "Connected"
+        const demo = Settings.get('mode') !== 'real';
+        const on = !!(st && st.connected);
+        dot.className = 'dot ' + (demo ? 'none' : on ? 'on' : 'off');
+        const label = demo ? t('Only used by the real rover') : on ? t('Connected') : t('Not connected');
+        if (txt.textContent !== label) txt.textContent = label;
+      }
+      const aiName = $('.ai-row-name', rootEl), aiSub = $('.ai-row-sub', rootEl);
+      if (aiName && aiSub) {
+        const info = aiRowSummary();
+        if (aiName.firstChild && aiName.firstChild.nodeType === 3 && aiName.firstChild.nodeValue !== info.name) {
+          aiName.firstChild.nodeValue = info.name;
+        }
+        if (aiSub.textContent !== info.sub) aiSub.textContent = info.sub;
+      }
     },
     leave() { rootEl = null; },
   };

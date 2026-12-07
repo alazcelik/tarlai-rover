@@ -44,4 +44,6 @@ Object.assign(I18N_TR, {
   "All missions and photos in the demo are deleted and the example missions come back.": "Denemedeki tüm görevler ve fotoğraflar silinir, örnek görevler geri gelir.",
   "Reset": "Sıfırla",
   "Demo data reset": "Deneme verileri sıfırlandı",
+  "AI & Models": "YZ ve Modeller",
+  "Model library": "Model kitaplığı",
 });

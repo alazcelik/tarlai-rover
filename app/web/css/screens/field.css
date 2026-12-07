@@ -67,6 +67,7 @@
 .scr-field .score{display:flex;align-items:baseline;gap:6px;margin-top:2px}
 .scr-field .score b{font-size:34px;font-weight:800;letter-spacing:-.03em}
 .scr-field .score span{font-size:13px;color:var(--mute);font-weight:600}
+.scr-field .f-ai{margin-top:6px}
 .scr-field .meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12.5px;color:var(--ink2);font-weight:600}
 .scr-field .meta span{display:flex;align-items:center;gap:4px}.scr-field .meta .i{font-size:16px;color:var(--mute)}
 .scr-field .f-x{width:32px;height:32px;margin:-4px -8px 0 0;border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--mute);flex:none}
@@ -75,6 +76,8 @@
 .scr-field .mix i{min-width:0}
 .scr-field .mixl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);font-weight:600;margin-top:6px}
 .scr-field .mixl span{display:flex;align-items:center;gap:5px}
+.scr-field .f-dis{margin-top:10px}
+.scr-field .f-dis .ai-chip{height:24px;font-size:12px}
 .scr-field .f-note{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--amber-soft);font-size:13px;line-height:1.4;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
 .scr-field .f-note .i{font-size:18px;color:var(--amber)}
 .scr-field .acts{display:flex;gap:10px;margin-top:14px}

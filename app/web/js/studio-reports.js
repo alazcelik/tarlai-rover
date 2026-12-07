@@ -29,6 +29,8 @@
     const bar = st.ok + st.mid + st.bad;
     const stack = bar ? `<div class="sr-stack">
         <i style="flex:${st.ok};background:var(--leaf)"></i><i style="flex:${st.mid};background:var(--amber)"></i><i style="flex:${st.bad};background:var(--brown)"></i></div>` : '';
+    const dis = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(s.photos) : [];
+    const hasAI = typeof AI !== 'undefined' && s.photos.some(p => p.ai);
 
     const lookRows = look.map(p => `<tr>
         <td><img src="${Photos.thumb(p)}" alt=""></td>
@@ -36,6 +38,7 @@
         <td>${p.row != null ? esc(t('Row {n}', { n: p.row })) : '—'}</td>
         <td class="num">${esc(pct(p.soil))}</td>
         <td class="num"><span class="sr-tl"><i class="dot h-${p.cls}"></i>${p.score} ${esc(t(clsName(p.cls)))}</span></td>
+        <td>${typeof AI !== 'undefined' && p.ai ? AI.chipHtml(p.ai) : '—'}</td>
         <td class="sr-ins">${esc(insight(s, p).map(x => t(x)).join(' ') || t('Have a closer look at this plant.'))}${p.note ? `<div class="sr-note"><span class="i">sticky_note_2</span>${esc(p.note)}</div>` : ''}</td>
       </tr>`).join('');
 
@@ -68,6 +71,12 @@
         <div><div class="sr-lab">${esc(t('Driest spot'))}</div><div class="sr-big num">${st.driest ? pctHtml(st.driest.soil) : '—'}${st.driest ? `<small class="sr-at">${esc(st.driest.row != null ? t('row {n}', { n: st.driest.row }) : photoNo(st.driest))}</small>` : ''}</div></div>
       </section>
 
+      ${dis.length ? `
+      <section class="sr-sec sr-dissec">
+        <h3>${esc(t('Diseases found'))}<small>${esc(String(dis.reduce((a, d) => a + d.count, 0)))}</small></h3>
+        <div class="sr-dischips">${dis.map(d => `<span class="ai-chip sick"><span class="i">coronavirus</span><span class="ai-n">${esc(d.label)}</span><b class="num">×${d.count}</b></span>`).join('')}</div>
+      </section>` : ''}
+
       <section class="sr-sec sr-mapsec">
         <h3>${esc(t('Field map'))}<span class="sr-lg"><span><i class="dot h-ok"></i>${esc(t('Healthy'))}</span><span><i class="dot h-mid"></i>${esc(t('Check'))}</span><span><i class="dot h-bad"></i>${esc(t('Unhealthy'))}</span></span></h3>
         <div class="sr-map">${map}</div>
@@ -76,7 +85,7 @@
       <section class="sr-sec sr-looksec">
         <h3>${esc(t('Plants that need a look'))}<small>${esc(String(look.length))}</small></h3>
         ${look.length ? `<table class="sr-tab">
-          <thead><tr><th></th><th>${esc(t('Photo'))}</th><th>${esc(t('Row'))}</th><th>${esc(t('Soil'))}</th><th>${esc(t('Leaf health'))}</th><th>${esc(t('What we noticed'))}</th></tr></thead>
+          <thead><tr><th></th><th>${esc(t('Photo'))}</th><th>${esc(t('Row'))}</th><th>${esc(t('Soil'))}</th><th>${esc(t('Leaf health'))}</th><th>${esc(t('Diagnosis (AI)'))}</th><th>${esc(t('What we noticed'))}</th></tr></thead>
           <tbody>${lookRows}</tbody></table>`
           : `<p class="sr-empty"><span class="i">eco</span>${esc(t('Every plant in this session looks healthy.'))}</p>`}
       </section>
@@ -88,7 +97,7 @@
 
       <footer class="sr-foot">
         <span class="i">info</span>
-        <span>${esc(t('Leaf health is a colour estimate, not a disease diagnosis.'))}</span>
+        <span>${esc(hasAI ? t('Colour check + AI guess, not a lab test.') : t('Leaf health is a colour estimate, not a disease diagnosis.'))}</span>
         <span class="sr-sp"></span><span>tarlAI Studio</span>
       </footer>
     </article>`;
@@ -101,9 +110,15 @@
     // Quote every text cell so commas or quotes inside a note can't break the columns.
     const q = v => v == null ? '' : typeof v === 'number' ? String(v) : '"' + String(v).replace(/"/g, '""') + '"';
     const label = c => ({ ok: 'healthy', mid: 'check', bad: 'unhealthy' }[c] || 'none');
-    const head = 'photo,time,row,x_m,y_m,soil_pct,leaf_score,green_pct,yellow_pct,brown_pct,label,note';
-    const rows = s.photos.map(p => [p.n, q(stamp(p.t)), p.row, p.x != null ? +p.x.toFixed(2) : null, p.y != null ? +p.y.toFixed(2) : null,
-      p.soil, p.score, p.green, p.yellow, p.brown, q(label(p.cls)), q(p.note || '')].map(v => typeof v === 'number' ? String(v) : v ?? '').join(','));
+    const head = 'photo,time,row,x_m,y_m,soil_pct,leaf_score,green_pct,yellow_pct,brown_pct,label,ai_crop,ai_disease,ai_confidence,note';
+    const rows = s.photos.map(p => {
+      const aiCrop = p.ai && p.ai.crop ? p.ai.crop : null;
+      const aiDis = p.ai ? (p.ai.key === 'no_leaf' ? 'no leaf' : p.ai.healthy ? 'healthy' : (p.ai.name || p.ai.key || '')) : null;
+      const aiConf = p.ai && p.ai.conf != null ? Math.round(p.ai.conf * 100) : null;
+      return [p.n, q(stamp(p.t)), p.row, p.x != null ? +p.x.toFixed(2) : null, p.y != null ? +p.y.toFixed(2) : null,
+        p.soil, p.score, p.green, p.yellow, p.brown, q(label(p.cls)), q(aiCrop), q(aiDis), aiConf, q(p.note || '')]
+        .map(v => typeof v === 'number' ? String(v) : v ?? '').join(',');
+    });
     return [head, ...rows].join('\r\n') + '\r\n';
   }
   const fileBase = s => 'tarlai-' + (s.name || 'session').toLowerCase().replace(/[^a-z0-9ğüşıöç]+/gi, '-').replace(/^-|-$/g, '') + '-' + new Date(s.start).toISOString().slice(0, 10);

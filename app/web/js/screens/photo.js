@@ -4,7 +4,7 @@
 // and earlier photos of the same spot. Swipe left/right (or the arrow buttons) for the next/previous photo.
 (() => {
   // Remembered between photos, so swiping to the next photo keeps the same view.
-  let mode = 'photo';          // 'photo' | 'map' | 'compare'
+  let mode = 'photo';          // 'photo' | 'map' | 'compare' | 'cutout'
   let split = 50;              // compare split position, % from the left
   let slideFrom = 0;           // -1 / 1: which side the new photo slides in from (0 = no animation)
   let token = 0;               // bumps on every render, so late async work for an old photo is ignored
@@ -71,6 +71,7 @@
             <button data-mode="photo" class="${mode === 'photo' ? 'on' : ''}"><span class="i">image</span>${t('Photo')}</button>
             <button data-mode="map" class="${mode === 'map' ? 'on' : ''}"><span class="i">palette</span>${t('Colour map')}</button>
             <button data-mode="compare" class="${mode === 'compare' ? 'on' : ''}"><span class="i">compare</span>${t('Compare')}</button>
+            <button data-mode="cutout" class="${mode === 'cutout' ? 'on' : ''}"><span class="i">content_cut</span>${t('Leaf only')}</button>
           </div>
         </div>
 
@@ -100,15 +101,17 @@
         else if (a === 'note') editNote(s, p, root);
       });
 
-      // ---- pictures: the photo first, the colour map only once it is needed
-      let mapLoaded = false;
+      // ---- pictures: the photo first, the colour map / leaf cut-out only once needed
+      let mapLoaded = false, cutoutLoaded = false, origUrl = '', cutoutUrl = '';
       const showWait = on => stage.classList.toggle('loading', on);
       showWait(true);
       Photos.big(p).then(url => {
         if (my !== token) return;
+        origUrl = url;
         $('.ph-a', root).src = url; $('.ph-bg', root).src = url;
         showWait(false);
-        if (mode !== 'photo') loadMap();
+        if (mode === 'map' || mode === 'compare') loadMap();
+        else if (mode === 'cutout') loadCutout(false);
       }).catch(() => { if (my === token) { showWait(false); stage.classList.add('broken'); } });
       function loadMap() {
         if (mapLoaded) return;
@@ -121,11 +124,39 @@
           showWait(false);
         }).catch(() => my === token && showWait(false));
       }
+      function loadCutout(fromTap) {
+        if (cutoutUrl) { $('.ph-a', root).src = cutoutUrl; return; }
+        if (cutoutLoaded) return;
+        cutoutLoaded = true;
+        showWait(true);
+        Photos.prepare(p).then(() => Photos.cutout(p)).then(url => {
+          if (my !== token) return;
+          showWait(false);
+          if (url) {
+            cutoutUrl = url;
+            if (mode === 'cutout') $('.ph-a', root).src = url;
+          } else {
+            if (origUrl && $('.ph-a', root).src !== origUrl) $('.ph-a', root).src = origUrl;
+            if (fromTap) App.toast(t('Leaf cut-out not available'), { icon: 'content_cut' });
+          }
+        }).catch(() => {
+          if (my !== token) return;
+          showWait(false);
+          if (origUrl && $('.ph-a', root).src !== origUrl) $('.ph-a', root).src = origUrl;
+        });
+      }
       function setMode(m) {
         mode = m;
         stage.className = stage.className.replace(/\bm-\w+/, 'm-' + m);
         $$('.ph-tog button', root).forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-        if (m !== 'photo') loadMap();
+        if (m === 'map' || m === 'compare') {
+          if (origUrl && $('.ph-a', root).src !== origUrl) $('.ph-a', root).src = origUrl;
+          loadMap();
+        } else if (m === 'cutout') {
+          loadCutout(true);
+        } else if (origUrl && $('.ph-a', root).src !== origUrl) {
+          $('.ph-a', root).src = origUrl;
+        }
       }
 
       // ---- touch / mouse on the picture: drag the split in Compare, otherwise swipe to the next photo
@@ -171,6 +202,7 @@
     const st = CLS[p.score == null ? 'none' : (p.cls || 'none')];
     const hasScore = p.score != null;
     const remarks = insight(s, p).map(r => t(r)).join(' ');
+    const r = Photos.result(p);
 
     const body = $('.ph-body', root);
     body.innerHTML = `
@@ -197,6 +229,8 @@
           </div>`}
       </section>
 
+      ${typeof AI !== 'undefined' ? AI.cardHtml(p.ai, r && r.seg ? r.seg.coverage : null) : ''}
+
       <section class="ph-sec ph-facts">
         <div><span class="i">water_drop</span><small>${t('Soil')}</small><b class="num">${pct(p.soil)}</b></div>
         <div><span class="i">photo_camera</span><small>${t('Camera')}</small><b class="num">${p.pan != null ? t('Pan {n}°', { n: signed(p.pan) }) : '—'}</b></div>
@@ -221,15 +255,18 @@
         <div class="ph-strip"><span class="ph-mute">${t('Loading…')}</span></div>
       </section>
 
-      <p class="ph-honest"><span class="i">info</span>${t('Colour estimate, not a disease diagnosis.')}</p>`;
+      <p class="ph-honest"><span class="i">info</span>${p.ai ? t('Colour check + AI guess, not a lab test.') : t('Colour estimate, not a disease diagnosis.')}</p>`;
 
     // ---- earlier photos of this spot (other missions, older than this photo)
     const earlier = sameSpot(p, s.id).filter(q => q.t < p.t).slice(-6);
     for (const q of earlier) {
       try {
         await Photos.prepare(q);
-        const r = Photos.result(q);
-        if (r) Object.assign(q, { score: r.score, cls: r.cls });
+        const qr = Photos.result(q);
+        if (qr) {
+          Object.assign(q, { score: qr.score, cls: qr.cls });
+          if (qr.ai) { q.ai = qr.ai; if (typeof AI !== 'undefined' && AI.combine) q.cls = AI.combine(q.cls, qr.ai); }
+        }
       } catch (e) { /* a missing picture just shows without a thumbnail */ }
     }
     if (my !== token) return;
@@ -262,6 +299,9 @@
     const bits = [t('Photo {n}', { n: p.n })];
     if (p.row) bits.push(t('Row {n}', { n: p.row }));
     bits.push(p.score != null ? t('leaf health {n}/100', { n: p.score }) : t('No plant found'));
+    if (typeof AI !== 'undefined' && AI.sure(p.ai)) {
+      bits.push(AI.label(p.ai) + ' ' + pct(Math.round(p.ai.conf * 100)));
+    }
     if (p.soil != null) bits.push(t('soil {v}', { v: p.soil }));
     let text = 'tarlAI · ' + sessName(s) + ' · ' + bits.join(' · ');
     if (p.note) text += '\n' + p.note;

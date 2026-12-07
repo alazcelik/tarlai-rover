@@ -45,3 +45,10 @@ html[data-theme=dark] .ai-chip.sick{color:#E9A47A}
 .ai-card .ai-leaf .i,.ai-card .ai-honest .i{font-size:16px;flex:none}
 .ai-card .ai-honest{margin-top:6px}
 .ai-card .ai-wait{font-size:13px;color:var(--mute);font-weight:600}
+html[data-theme=dark] .ai-card.sick .ai-ic{color:#E9A47A}
+html[data-theme=dark] .ai-card.sick .ai-bar>i{background:#E0844E}
+
+/* ---------- compact disease count strip (used in Studio Summary, Field sheet, Reports) */
+.ai-dis{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ai-dis-lab{font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.ai-dis-chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

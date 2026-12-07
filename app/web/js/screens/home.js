@@ -206,14 +206,18 @@
     }
     const running = s.status === 'running' && missionActive(roverState());
     const key = s.id + ':' + n;
+    if (analysedKey === key && s.photos.some(p => p.score === undefined)) analysedKey = '';
     let flags;
     if (running) flags = `<span class="tag run"><span class="dot h-ok"></span>${esc(t('In progress'))}</span>`;
     else if (!n) flags = `<span class="tag wait">${esc(t('No photos'))}</span>`;
     else if (analysedKey === key) {
       const ss = sessionStats(s);
       const check = ss.mid + ss.bad;
+      const dis = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(s.photos) : [];
+      const totalSick = dis.reduce((a, d) => a + d.count, 0);
       flags = `<span class="tag ok"><span class="dot h-ok"></span>${esc(t('{n} healthy', { n: ss.ok }))}</span>` +
-        (check ? `<span class="tag mid"><span class="dot h-mid"></span>${esc(t('{n} check', { n: check }))}</span>` : '');
+        (check ? `<span class="tag mid"><span class="dot h-mid"></span>${esc(t('{n} check', { n: check }))}</span>` : '') +
+        (dis.length ? `<span class="tag sick"><span class="i">coronavirus</span>${esc(dis.length === 1 ? `${dis[0].label} (${dis[0].count})` : t('{n} diseased', { n: totalSick }))}</span>` : '');
     } else {
       flags = `<span class="tag wait"><span class="spin"></span>${esc(t('Checking leaves…'))}</span>`;
       // Leaf colours are worked out from the pictures, which takes a moment: draw again when done.
@@ -288,11 +292,12 @@
   // Tip, plants to check and the chart use finished missions: a running one has only a few photos yet.
   const finished = () => Sessions.all().filter(x => x.status !== 'running' && x.photos.length);
   const sessionsKey = () => Sessions.all().map(s => s.id + ':' + s.photos.length).join('|');
-  const scored = () => doneKey === sessionsKey();
+  const scored = () => doneKey === sessionsKey() && !Sessions.all().some(s => s.photos.some(p => p.score === undefined));
   // Leaf scores come from the pictures, which takes a moment the first time (later it is cached).
   function scoreAll() {
     const key = sessionsKey();
-    if (doneKey === key || busyKey === key) return;
+    if (doneKey === key && scored()) return;
+    if (busyKey === key) return;
     busyKey = key;
     (async () => { for (const s of Sessions.all()) await analyseSession(s); })()
       .then(() => { if (busyKey === key) { doneKey = key; busyKey = ''; } if (root && root.isConnected) renderMore(); })
@@ -315,8 +320,17 @@
     const s = finished()[0];
     if (!s || !scored()) { setHtml(box, ''); return; }
     const ss = sessionStats(s);
+    const dis = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(s.photos) : [];
     let icon = 'eco', cls = 'ok', text, pid = '';
-    if (ss.driest && ss.driest.soil < 30) {
+    if (dis.length) {
+      const top = dis[0];
+      const match = s.photos.find(p => typeof AI !== 'undefined' && AI.sick(p.ai) && p.ai.key === top.key);
+      icon = 'coronavirus'; cls = 'bad';
+      if (match) pid = match.id;
+      text = match && match.row
+        ? t('{name} found in row {r}. Have a closer look at those leaves.', { name: top.label, r: match.row })
+        : t('{name} found in {n} photos. Have a closer look at those leaves.', { name: top.label, n: top.count });
+    } else if (ss.driest && ss.driest.soil < 30) {
       icon = 'water_drop'; cls = 'soil'; pid = ss.driest.id;
       text = t('Soil in row {r} is dry ({v}). Water it before the next mission.', { r: ss.driest.row, v: pct(ss.driest.soil) });
     } else if (ss.bad) {

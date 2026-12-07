@@ -44,6 +44,11 @@
     // Bar height shows wetness along the route; the lowest reading still gets a small bar.
     const spark = soils.map(p => `<i style="height:${Math.round(22 + 78 * (p.soil - lo) / ((hi - lo) || 1))}%" title="${esc(t('Photo {n}', { n: p.n }))} · ${pct(p.soil)}"></i>`).join('');
     const dr = st.driest;
+    const dis = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(s.photos) : [];
+    const disHtml = dis.length ? `<div class="ai-dis">
+        <span class="ai-dis-lab">${esc(t('Diseases found'))}</span>
+        <div class="ai-dis-chips">${dis.map(d => `<span class="ai-chip sick"><span class="i">coronavirus</span><span class="ai-n">${esc(d.label)}</span><b class="num">×${d.count}</b></span>`).join('')}</div>
+      </div>` : '';
     return `
       <div><div class="lab">${esc(t('Leaf health'))}</div><div class="big num">${st.avg ?? '—'}<small>/ 100</small></div></div>
       <div class="vr"></div>
@@ -52,7 +57,8 @@
         <div class="keys"><span><i class="dot h-ok"></i>${esc(t('{n} healthy', { n: st.ok }))}</span><span><i class="dot h-mid"></i>${esc(t('{n} check', { n: st.mid }))}</span><span><i class="dot h-bad"></i>${esc(t('{n} unhealthy', { n: st.bad }))}</span></div></div>
       <div class="vr"></div>
       <div class="grow"><div class="lab">${esc(t('Soil along the route'))}</div><div class="spark">${spark || `<span class="muted">${esc(t('No soil readings'))}</span>`}</div></div>
-      <div><div class="lab">${esc(t('Driest spot'))}</div><div class="big num" style="font-size:28px">${dr ? pct(dr.soil) : '—'}${dr && dr.row ? `<small>${esc(t('row {n}', { n: dr.row }))}</small>` : ''}</div></div>`;
+      <div><div class="lab">${esc(t('Driest spot'))}</div><div class="big num" style="font-size:28px">${dr ? pct(dr.soil) : '—'}${dr && dr.row ? `<small>${esc(t('row {n}', { n: dr.row }))}</small>` : ''}</div></div>
+      ${disHtml}`;
   }
 
   function legendHtml() {
@@ -81,17 +87,19 @@
         <td>${p.row ? esc(t('Row {n}', { n: p.row })) : '—'}</td>
         <td class="num">${pct(p.soil)}</td>
         <td><span class="tl"><i class="dot ${DOT[p.cls || 'none']}"></i>${p.score != null ? p.score + ' ' : ''}${esc(t(CLS[p.cls || 'none']))}</span></td>
+        <td>${typeof AI !== 'undefined' && p.ai ? AI.chipHtml(p.ai, { conf: false }) : '—'}</td>
       </tr>`).join('');
-    return `<table><thead><tr><th></th><th>${esc(t('Photo'))}</th><th>${esc(t('Time'))}</th><th>${esc(t('Where'))}</th><th>${esc(t('Soil'))}</th><th>${esc(t('Leaf health'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table><thead><tr><th></th><th>${esc(t('Photo'))}</th><th>${esc(t('Time'))}</th><th>${esc(t('Where'))}</th><th>${esc(t('Soil'))}</th><th>${esc(t('Leaf health'))}</th><th>${esc(t('Diagnosis (AI)'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   function detailHtml() {
     const p = photo();
     if (!p) return `<div class="st-empty"><span class="i">photo_camera</span>${esc(t('Photos appear here as the rover takes them.'))}</div>`;
     const cls = p.cls || 'none';
-    const tog = [['photo', 'Photo'], ['compare', 'Compare'], ['map', 'Colour map']]
+    const r = Photos.result(p);
+    const tog = [['photo', 'Photo'], ['compare', 'Compare'], ['map', 'Colour map'], ['cutout', 'Leaf only']]
       .map(([k, l]) => `<button data-img="${k}" class="${ui.img === k ? 'on' : ''}">${esc(t(l))}</button>`).join('');
-    const remarks = insight(s, p).map(r => t(r)).join(' ');
+    const remarks = insight(s, p).map(x => t(x)).join(' ');
     const early = p.x != null ? sameSpot(p, s.id).filter(q => q.t < p.t).slice(-2) : [];
     const same = early.length ? `<div class="same">${early.concat([{ ...p, sid: s.id, cur: true }]).map(q => `
         <button data-sid="${esc(q.sid)}" data-pid="${esc(q.id)}" class="${q.cur ? 'cur' : ''}">
@@ -100,7 +108,7 @@
         </button>`).join('')}</div>` : `<div class="muted">${esc(t('No earlier photos of this spot yet.'))}</div>`;
     return `
       <div class="dh"><b>${esc(t('Photo {n}', { n: p.n }))}</b><div class="tog">${tog}</div></div>
-      <div class="imgs${ui.img === 'compare' ? ' cmp' : ''}">
+      <div class="imgs${ui.img === 'compare' ? ' cmp' : ui.img === 'cutout' ? ' cut' : ''}">
         <img class="base" src="${Photos.thumb(p)}" alt="">
         ${ui.img === 'compare' ? `<img class="over" alt="" style="clip-path:inset(0 0 0 ${ui.split}%)">
         <div class="split" style="left:${ui.split}%"><i><span class="i" style="font-size:18px">code</span></i></div>` : ''}
@@ -110,6 +118,7 @@
         <div class="mix"><i style="width:${p.green || 0}%;background:var(--leaf)"></i><i style="width:${p.yellow || 0}%;background:var(--amber)"></i><i style="width:${p.brown || 0}%;background:var(--brown)"></i></div>
         <div class="keys num" style="justify-content:space-between"><span>${esc(t('Green {v}', { v: p.green || 0 }))}</span><span>${esc(t('Yellow {v}', { v: p.yellow || 0 }))}</span><span>${esc(t('Brown {v}', { v: p.brown || 0 }))}</span></div>
       </div>
+      ${typeof AI !== 'undefined' ? AI.cardHtml(p.ai, r && r.seg ? r.seg.coverage : null) : ''}
       <div class="facts"><div>${esc(t('Soil'))}<b class="num">${pct(p.soil)}</b></div><div>${esc(t('Camera'))}<b class="num">${p.pan != null ? esc(t('Pan {a}°', { a: p.pan })) : '—'}</b></div><div>${esc(t('Taken'))}<b class="num">${fmtTime(p.t, true)}</b></div></div>
       <div><div class="lab">${esc(t('Same spot, earlier'))}</div>${same}</div>
       ${remarks ? `<div class="note">${esc(remarks)}</div>` : ''}
@@ -144,8 +153,8 @@
     const still = () => my === run && ui.pid === pid && root && root.isConnected;
     // Sharp pictures replace the small thumbnail as soon as they are ready.
     const base = $('.imgs .base', el), over = $('.imgs .over', el);
-    big(p, ui.img === 'map').then(src => { if (still() && base.isConnected) base.src = src; });
-    if (over) big(p, true).then(src => { if (still() && over.isConnected) over.src = src; });
+    big(p, ui.img).then(src => { if (still() && base.isConnected) base.src = src; });
+    if (over) big(p, 'map').then(src => { if (still() && over.isConnected) over.src = src; });
     // Thumbnails + scores of the same spot in other sessions (those may not be analysed yet).
     $$('img[data-thumb]', el).forEach(async img => {
       const [sid, qid] = img.dataset.thumb.split('|');
@@ -155,13 +164,23 @@
       if (!img.isConnected) return;
       img.src = Photos.thumb(q);
       const r = Photos.result(q), sc = img.parentElement.querySelector('.num');
-      if (r && sc) sc.innerHTML = `<i class="dot ${DOT[r.cls] || ''}"></i>${r.score ?? '—'} · ${esc(sameDay(q.t, Date.now()) ? t('today') : shortDate(q.t))}`;
+      if (r) {
+        Object.assign(q, { score: r.score, cls: r.cls });
+        if (r.ai) { q.ai = r.ai; if (typeof AI !== 'undefined' && AI.combine) q.cls = AI.combine(q.cls, r.ai); }
+      }
+      if (r && sc) sc.innerHTML = `<i class="dot ${DOT[q.cls] || ''}"></i>${q.score ?? '—'} · ${esc(sameDay(q.t, Date.now()) ? t('today') : shortDate(q.t))}`;
     });
   }
 
-  function big(p, colour) {
-    const k = p.id + (colour ? ':c' : ':p');
-    if (!bigCache.has(k)) bigCache.set(k, Photos.big(p, colour).catch(() => Photos.thumb(p)));
+  function big(p, mode) {
+    const suffix = mode === 'map' ? ':c' : mode === 'cutout' ? ':k' : ':p';
+    const k = p.id + suffix;
+    if (!bigCache.has(k)) {
+      const job = mode === 'cutout'
+        ? Photos.prepare(p).then(() => Photos.cutout(p)).then(u => u || Photos.big(p, false))
+        : Photos.big(p, mode === 'map');
+      bigCache.set(k, job.catch(() => Photos.thumb(p)));
+    }
     return bigCache.get(k);
   }
 
@@ -228,10 +247,13 @@
     const two = n => String(n).padStart(2, '0');
     const stamp = ms => { const d = new Date(ms); return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())} ${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`; };
     const label = { ok: 'healthy', mid: 'check', bad: 'unhealthy', none: 'no plant' };
-    const rows = [['photo', 'time', 'row', 'x_m', 'y_m', 'soil_pct', 'leaf_score', 'green', 'yellow', 'brown', 'label', 'note']];
+    const rows = [['photo', 'time', 'row', 'x_m', 'y_m', 'soil_pct', 'leaf_score', 'green', 'yellow', 'brown', 'label', 'ai_crop', 'ai_disease', 'ai_confidence', 'note']];
     for (const p of s.photos.slice().sort((a, b) => a.t - b.t)) {
+      const aiCrop = p.ai && p.ai.crop ? p.ai.crop : '';
+      const aiDis = p.ai ? (p.ai.key === 'no_leaf' ? 'no leaf' : p.ai.healthy ? 'healthy' : (p.ai.name || p.ai.key || '')) : '';
+      const aiConf = p.ai && p.ai.conf != null ? Math.round(p.ai.conf * 100) : '';
       rows.push([p.n, stamp(p.t), p.row, p.x != null ? p.x.toFixed(2) : '', p.y != null ? p.y.toFixed(2) : '', p.soil, p.score,
-        p.green, p.yellow, p.brown, label[p.cls || 'none'], p.note || '']);
+        p.green, p.yellow, p.brown, label[p.cls || 'none'], aiCrop, aiDis, aiConf, p.note || '']);
     }
     // The BOM at the start makes Excel read Turkish letters correctly.
     const csv = '﻿' + rows.map(r => r.map(cell).join(',')).join('\r\n') + '\r\n';
@@ -309,6 +331,7 @@
       if (sid !== ui.sid) { ui.sid = sid; ui.pid = null; }
       if (params.pid) ui.pid = params.pid;
       s = sid ? Sessions.get(sid) : null;
+      if (s && s.photos.length && !Photos.thumb(s.photos[0])) bigCache.clear();
 
       if (!s) {
         main.innerHTML = `<div class="top"><div class="tt"><h1>${esc(t('Sessions'))}</h1></div></div>

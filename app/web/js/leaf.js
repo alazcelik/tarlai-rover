@@ -42,7 +42,7 @@ const Leaf = (() => {
     const cv = document.createElement('canvas');
     cv.width = w; cv.height = h;
     const c = crop || { x: 0, y: 0, w: 1, h: 1 };
-    const W = img.naturalWidth, H = img.naturalHeight;
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
     cv.getContext('2d').drawImage(img, c.x * W, c.y * H, c.w * W, c.h * H, 0, 0, w, h);
     return cv;
   }
@@ -84,19 +84,80 @@ const Leaf = (() => {
     return { blob, size: bestSize };
   }
 
+  // Bilinear sample of seg.mask (0/1 or 0-255) mapped onto the w x h analysis grid.
+  function sampleMask(seg, x, y, w, h, scale) {
+    const sw = seg.w, sh = seg.h, m = seg.mask;
+    const gx = Math.max(0, Math.min(sw - 1, (x + 0.5) * sw / w - 0.5));
+    const gy = Math.max(0, Math.min(sh - 1, (y + 0.5) * sh / h - 0.5));
+    const x0 = Math.floor(gx), y0 = Math.floor(gy);
+    const x1 = Math.min(sw - 1, x0 + 1), y1 = Math.min(sh - 1, y0 + 1);
+    const fx = gx - x0, fy = gy - y0;
+    const v00 = m[y0 * sw + x0], v10 = m[y0 * sw + x1];
+    const v01 = m[y1 * sw + x0], v11 = m[y1 * sw + x1];
+    const v = (v00 * (1 - fx) + v10 * fx) * (1 - fy) + (v01 * (1 - fx) + v11 * fx) * fy;
+    return v / scale >= 0.5;
+  }
+
+  function scoreSplit(g, y, br, classes, w, h) {
+    const judged = Math.max(1, g + y + br);
+    const green = Math.round(100 * g / judged), yellow = Math.round(100 * y / judged);
+    const brown = Math.max(0, 100 - green - yellow);
+    let score = 100 - C.YELLOW_WEIGHT * (100 * y / judged) - C.BROWN_WEIGHT * (100 * br / judged);
+    score = Math.round(Math.max(0, Math.min(100, score)));
+    return { found: true, green, yellow, brown, score, cls: classOf(score), classes, w, h };
+  }
+
   // Returns {found, green, yellow, brown, score, cls, classes (Uint8Array, 0 none 1 green 2 yellow 3 brown), w, h}
-  function analyse(img, crop, mode) {
+  function analyse(img, crop, mode, seg) {
+    if (seg && seg.mask) {
+      const c = crop || { x: 0, y: 0, w: 1, h: 1 };
+      const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+      const aspect = (c.w * W) / Math.max(1, c.h * H);
+      const w = aspect >= 1 ? C.WORK : Math.max(1, Math.round(C.WORK * aspect));
+      const h = aspect >= 1 ? Math.max(1, Math.round(C.WORK / aspect)) : C.WORK;
+      const classes = new Uint8Array(w * h);
+      let scale = 1, cov = seg.coverage;
+      for (let i = 0; i < seg.mask.length; i++) if (seg.mask[i] > 1) { scale = 255; break; }
+      if (cov == null) {
+        let sum = 0;
+        for (let i = 0; i < seg.mask.length; i++) sum += seg.mask[i] / scale;
+        cov = seg.mask.length ? sum / seg.mask.length : 0;
+      }
+      if (cov < C.MIN_LEAF_FRACTION) {
+        return { found: false, green: 0, yellow: 0, brown: 0, score: null, cls: 'none', classes, w, h };
+      }
+      const data = draw(img, c, w, h).getContext('2d').getImageData(0, 0, w, h).data;
+      let g = 0, yl = 0, br = 0;
+      for (let py = 0; py < h; py++) {
+        for (let px = 0; px < w; px++) {
+          if (!sampleMask(seg, px, py, w, h, scale)) continue;
+          const i = py * w + px;
+          const [hh, ss, vv] = hsv(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+          if (vv < C.DARK_VAL) { br++; classes[i] = 3; continue; }      // dark = dead tissue
+          if (ss < C.CLASS_SAT_MIN) continue;                           // too grey to judge
+          if (hh >= C.GREEN_HUE_MIN && hh <= C.GREEN_HUE_MAX) { g++; classes[i] = 1; }
+          else if (hh >= C.YELLOW_HUE_MIN && hh <= C.YELLOW_HUE_MAX) { yl++; classes[i] = 2; }
+          else { br++; classes[i] = 3; }
+        }
+      }
+      if (g + yl + br === 0) {
+        return { found: false, green: 0, yellow: 0, brown: 0, score: null, cls: 'none', classes, w, h };
+      }
+      return scoreSplit(g, yl, br, classes, w, h);
+    }
+
     if (mode === 'field') return analyseField(img, crop);
     const c = crop || { x: 0, y: 0, w: 1, h: 1 };
-    const aspect = (c.w * img.naturalWidth) / (c.h * img.naturalHeight);
-    const w = aspect >= 1 ? C.WORK : Math.round(C.WORK * aspect);
-    const h = aspect >= 1 ? Math.round(C.WORK / aspect) : C.WORK;
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    const aspect = (c.w * W) / Math.max(1, c.h * H);
+    const w = aspect >= 1 ? C.WORK : Math.max(1, Math.round(C.WORK * aspect));
+    const h = aspect >= 1 ? Math.max(1, Math.round(C.WORK / aspect)) : C.WORK;
     const data = draw(img, c, w, h).getContext('2d').getImageData(0, 0, w, h).data;
-    const H = new Float32Array(w * h), S = new Float32Array(w * h), V = new Float32Array(w * h);
+    const H_arr = new Float32Array(w * h), S_arr = new Float32Array(w * h), V_arr = new Float32Array(w * h);
     const plant = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) {
       const [hh, ss, vv] = hsv(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
-      H[i] = hh; S[i] = ss; V[i] = vv;
+      H_arr[i] = hh; S_arr[i] = ss; V_arr[i] = vv;
       plant[i] = hh >= C.LEAF_HUE_MIN && hh <= C.LEAF_HUE_MAX && ss >= C.LEAF_SAT_MIN && vv >= C.LEAF_VAL_MIN ? 1 : 0;
     }
     const b = biggestBlob(plant, w, h);
@@ -107,18 +168,13 @@ const Leaf = (() => {
     let g = 0, y = 0, br = 0;
     for (let i = 0; i < w * h; i++) {
       if (!b.blob[i]) continue;
-      if (V[i] < C.DARK_VAL) { br++; classes[i] = 3; continue; }      // dark = dead tissue
-      if (S[i] < C.CLASS_SAT_MIN) continue;                           // too grey to judge
-      if (H[i] >= C.GREEN_HUE_MIN && H[i] <= C.GREEN_HUE_MAX) { g++; classes[i] = 1; }
-      else if (H[i] >= C.YELLOW_HUE_MIN && H[i] <= C.YELLOW_HUE_MAX) { y++; classes[i] = 2; }
+      if (V_arr[i] < C.DARK_VAL) { br++; classes[i] = 3; continue; }      // dark = dead tissue
+      if (S_arr[i] < C.CLASS_SAT_MIN) continue;                           // too grey to judge
+      if (H_arr[i] >= C.GREEN_HUE_MIN && H_arr[i] <= C.GREEN_HUE_MAX) { g++; classes[i] = 1; }
+      else if (H_arr[i] >= C.YELLOW_HUE_MIN && H_arr[i] <= C.YELLOW_HUE_MAX) { y++; classes[i] = 2; }
       else { br++; classes[i] = 3; }
     }
-    const judged = Math.max(1, g + y + br);
-    const green = Math.round(100 * g / judged), yellow = Math.round(100 * y / judged);
-    const brown = Math.max(0, 100 - green - yellow);
-    let score = 100 - C.YELLOW_WEIGHT * (100 * y / judged) - C.BROWN_WEIGHT * (100 * br / judged);
-    score = Math.round(Math.max(0, Math.min(100, score)));
-    return { found: true, green, yellow, brown, score, cls: classOf(score), classes, w, h };
+    return scoreSplit(g, y, br, classes, w, h);
   }
 
   function analyseField(img, crop) {

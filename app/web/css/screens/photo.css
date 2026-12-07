@@ -14,6 +14,8 @@
 .scr-photo .ph-b{clip-path:inset(0 0 0 var(--split));display:none}
 .scr-photo .m-map .ph-b{display:block;clip-path:none}
 .scr-photo .m-map .ph-a{visibility:hidden}
+.scr-photo .m-cutout{background:#0A120D}
+.scr-photo .m-cutout .ph-bg{display:none}
 .scr-photo .m-compare .ph-b{display:block}
 .scr-photo .ph-split{position:absolute;top:0;bottom:0;left:var(--split);width:3px;background:#fff;transform:translateX(-1.5px);display:none;pointer-events:none;
   box-shadow:0 0 6px rgba(0,0,0,.35)}
@@ -49,8 +51,9 @@
 .scr-photo .ph-arrow.l{left:10px}.scr-photo .ph-arrow.r{right:10px}
 .scr-photo .m-compare .ph-arrow{opacity:.75}
 
-.scr-photo .ph-tog{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;border-radius:16px;padding:3px;white-space:nowrap}
-.scr-photo .ph-tog button{height:36px;padding:0 11px;border-radius:13px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.78);transition:background .15s}
+.scr-photo .ph-tog{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;max-width:calc(100% - 16px);border-radius:16px;padding:3px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.scr-photo .ph-tog::-webkit-scrollbar{display:none}
+.scr-photo .ph-tog button{flex:none;height:36px;padding:0 10px;border-radius:13px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.78);transition:background .15s}
 .scr-photo .ph-tog button .i{font-size:17px}
 .scr-photo .ph-tog button.on{background:#fff;color:#14231A}
 
@@ -112,10 +115,13 @@
 .scr-photo .ph-honest .i{font-size:16px}
 
 .scr-photo .ph-facts .wrap{white-space:normal;line-height:1.2}
-/* small phones: the three-way switch drops its icons so Turkish labels still fit */
-@media (max-width:380px){
+/* small phones: drop icons so 4 Turkish mode labels fit cleanly on 360-430px screens */
+@media (max-width:460px){
   .scr-photo .ph-tog button .i{display:none}
-  .scr-photo .ph-tog button{padding:0 10px}
+  .scr-photo .ph-tog button{padding:0 9px;font-size:12px}
+}
+@media (max-width:375px){
+  .scr-photo .ph-tog button{padding:0 7px;font-size:11.5px;height:34px}
 }
 
 /* photo that no longer exists */

@@ -157,6 +157,7 @@
         <div class="f-info">
           <h3><span class="dot ${CLS_DOT[cls]}"></span>${t('Photo {n} · {c}', { n: p.n, c: t(CLS_LABEL[cls]) })}</h3>
           <div class="score"><b class="num">${p.score ?? '—'}</b><span>${t('/ 100 leaf health')}</span></div>
+          ${typeof AI !== 'undefined' && p.ai ? `<div class="f-ai">${AI.chipHtml(p.ai)}</div>` : ''}
           <div class="meta">
             <span><span class="i">water_drop</span><span class="num">${pct(p.soil)}</span></span>
             <span><span class="i">schedule</span>${fmtTime(p.t)}</span>
@@ -187,6 +188,7 @@
   function summaryHtml(s) {
     const st = sessionStats(s);
     const tot = st.ok + st.mid + st.bad;
+    const dis = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(s.photos) : [];
     const hint = s.noMap ? t('Tap a photo to see it') : t('Tap a dot to see the photo');
     return `
       <div class="grab"></div>
@@ -198,6 +200,11 @@
         ${tot ? `
           <div class="mix"><i style="flex:${st.ok};background:var(--leaf)"></i><i style="flex:${st.mid};background:var(--amber)"></i><i style="flex:${st.bad};background:var(--brown)"></i></div>
           <div class="mixl"><span><i class="dot h-ok"></i>${t('{n} healthy', { n: st.ok })}</span><span><i class="dot h-mid"></i>${t('{n} check', { n: st.mid })}</span><span><i class="dot h-bad"></i>${t('{n} unhealthy', { n: st.bad })}</span></div>` : ''}
+        ${dis.length ? `
+          <div class="ai-dis f-dis">
+            <span class="ai-dis-lab">${esc(t('Diseases found'))}</span>
+            <div class="ai-dis-chips">${dis.map(d => `<span class="ai-chip sick"><span class="i">coronavirus</span><span class="ai-n">${esc(d.label)}</span><b class="num">×${d.count}</b></span>`).join('')}</div>
+          </div>` : ''}
         ${st.driest ? `<p class="f-dry"><span class="i">water_drop</span>${t('Driest spot: photo {n}, {soil}', { n: st.driest.n, soil: st.driest.soil })}${st.driest.row ? ' · ' + t('Row {n}', { n: st.driest.row }) : ''}</p>` : ''}
         <p class="f-hint"><span class="i">touch_app</span>${st.n ? hint : t('No photos yet')}</p>
       </div>`;
@@ -370,6 +377,10 @@
     if (st.driest) lines.push(t('Driest spot: photo {n}, {soil}', { n: st.driest.n, soil: st.driest.soil }) + (st.driest.row ? ' · ' + t('Row {n}', { n: st.driest.row }) : ''));
     const bad = s.photos.filter(p => p.cls === 'bad').map(p => p.n);
     if (bad.length) lines.push(t('Unhealthy: photo {list}', { list: bad.join(', ') }));
+    if (typeof AI !== 'undefined' && AI.diseaseCounts) {
+      const dis = AI.diseaseCounts(s.photos);
+      if (dis.length) lines.push(t('Diseases found') + ': ' + dis.map(d => `${d.label} (${d.count})`).join(', '));
+    }
     return lines.join('\n');
   }
 

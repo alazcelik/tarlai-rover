@@ -54,7 +54,9 @@
     }
     worse.sort((a, b) => b.drop - a.drop);
 
-    return { sessions, per, photos, latest, before, rows, worse,
+    const diseases = typeof AI !== 'undefined' && AI.diseaseCounts ? AI.diseaseCounts(photos) : [];
+
+    return { sessions, per, photos, latest, before, rows, worse, diseases,
       avgLeaf: avgOf(scores), avgSoil: avgOf(soils) };
   }
 
@@ -169,6 +171,26 @@
     </div>`;
   }
 
+  function diseasesPanel(d) {
+    const total = d.diseases.reduce((a, x) => a + x.count, 0);
+    const max = d.diseases.length ? d.diseases[0].count : 1;
+    const inner = !d.diseases.length
+      ? `<div class="sv-none good"><span class="i f">check_circle</span>${t('No diseases found')}</div>`
+      : `<div class="sv-dislist">${d.diseases.map(x => `
+          <div class="sv-disrow">
+            <div class="sv-disinfo">
+              <b>${esc(x.label)}</b>
+              ${x.crop ? `<span class="sv-discrop">${esc(x.crop)}</span>` : ''}
+              <span class="sv-disnum num">${esc(x.count === 1 ? t('1 photo') : t('{n} photos', { n: x.count }))}</span>
+            </div>
+            <i class="sv-disbar"><i style="width:${Math.max(4, Math.round(x.count * 100 / max))}%"></i></i>
+          </div>`).join('')}</div>`;
+    return `<div class="panel sv-dis">
+      <div class="sv-ph"><b>${t('Diseases found')}</b>${total ? `<span class="sv-cnt num">${total}</span>` : ''}</div>
+      ${inner}
+    </div>`;
+  }
+
   // ---------------------------------------------------------------- view
   function render(root) {
     main = root;
@@ -215,6 +237,7 @@
         </div>
         ${worseList(d)}
       </div>
+      ${diseasesPanel(d)}
       ${rowTable(d)}`;
     // Redraw the chart whenever its box changes width (it is drawn at real pixel width).
     // ResizeObserver also fires once right away, which does the first drawing.

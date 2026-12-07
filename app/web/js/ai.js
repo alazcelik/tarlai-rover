@@ -17,9 +17,9 @@ const AI = (() => {
   // In the one-file builds (tools/bundle.py) the files live inside the page; assetUrl() finds them.
   const url = p => (typeof window.assetUrl === 'function' ? window.assetUrl(p) : p);
 
-  let meta = null, session = null, loading = null;
+  let meta = null, session = null, loading = null, gen = 0, wasmPath = null;
   let queue = Promise.resolve();          // the model runs one picture at a time
-  const cache = new WeakMap();            // picture -> Map(crop -> result)
+  let cache = new WeakMap();              // picture -> Map(crop -> result)
   const api = { ready: false, error: null, meta: null, ms: 0 };
 
   // Data URLs (one-file build) are turned into blob: URLs, which every browser can fetch and compile.
@@ -29,35 +29,68 @@ const AI = (() => {
     return URL.createObjectURL(new Blob([blob], { type: 'application/wasm' }));
   }
 
-  async function start() {
+  async function start(myGen) {
     if (typeof ort === 'undefined') throw new Error('onnxruntime-web not loaded');
     // One thread: the multi-thread build needs special web server headers that the app does not have.
     ort.env.wasm.numThreads = 1;
     ort.env.wasm.proxy = false;
     ort.env.wasm.initTimeout = 30000;
     // Tell ORT exactly where its .wasm file is (we only ship the SIMD build, which every phone since ~2021 runs).
-    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': await fetchable(url(WASM)) };
+    if (!wasmPath) wasmPath = await fetchable(url(WASM));
+    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': wasmPath };
 
-    const [m, bytes] = await Promise.all([
-      fetch(url(META)).then(r => { if (!r.ok) throw new Error('leaf.json ' + r.status); return r.json(); }),
-      fetch(url(MODEL)).then(r => { if (!r.ok) throw new Error('leaf.onnx ' + r.status); return r.arrayBuffer(); }),
-    ]);
+    let m, bytes;
+    if (typeof ModelLib !== 'undefined' && ModelLib.loadActiveBytes) {
+      const active = await ModelLib.loadActiveBytes();
+      if (!active || !active.meta || !active.bytes) throw new Error('No active AI model');
+      m = active.meta;
+      bytes = active.bytes;
+    } else {
+      [m, bytes] = await Promise.all([
+        fetch(url(META)).then(r => { if (!r.ok) throw new Error('leaf.json ' + r.status); return r.json(); }),
+        fetch(url(MODEL)).then(r => { if (!r.ok) throw new Error('leaf.onnx ' + r.status); return r.arrayBuffer(); }),
+      ]);
+    }
+    if (myGen !== gen) return false;
+    const buf = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    const nextSession = await ort.InferenceSession.create(buf, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    if (myGen !== gen) {
+      try { await nextSession?.release?.(); } catch (_) {}
+      return false;
+    }
     meta = m;
-    session = await ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
-    api.ready = true; api.meta = meta;
+    session = nextSession;
+    api.ready = true; api.error = null; api.meta = meta;
     return true;
   }
 
   // Start the model once; everyone who asks waits for the same start.
   function load() {
     if (!loading) {
-      loading = start().catch(e => {
-        api.error = String(e && e.message || e);
-        console.warn('AI not available:', api.error);
+      const myGen = gen;
+      api.error = null;
+      loading = start(myGen).catch(e => {
+        if (myGen === gen) {
+          api.ready = false;
+          api.error = String(e && e.message || e);
+          console.warn('AI not available:', api.error);
+        }
         return false;
       });
     }
     return loading;
+  }
+
+  async function reload() {
+    gen++;
+    try { await queue; } catch (_) {}
+    loading = null;
+    cache = new WeakMap();
+    api.ready = false; api.error = null; api.meta = null; api.ms = 0;
+    meta = null;
+    try { await session?.release?.(); } catch (_) {}
+    session = null;
+    return load();
   }
 
   // The leaf mask (w x h numbers, 0/1 or 0-255) as a small canvas whose see-through-ness is the mask.
@@ -94,7 +127,7 @@ const AI = (() => {
     rg.drawImage(img, sx, sy, sw, sh, 0, 0, rw, rh);
     // 2. Leaf mask from js/segment.js: everything that is not leaf becomes BLACK, exactly like the
     //    "segmented" training photos. So soil, stones and shadows can never look like a disease.
-    if (seg && seg.mask) {
+    if (seg && seg.mask && inp.mask !== false) {
       rg.globalCompositeOperation = 'destination-in';     // keep the photo only where the mask is
       rg.drawImage(maskCanvas(seg), 0, 0, rw, rh);          // the mask is stretched to the canvas size
       rg.globalCompositeOperation = 'destination-over';   // and paint black behind the cut-out
@@ -267,5 +300,21 @@ const AI = (() => {
     </section>`;
   }
 
-  return Object.assign(api, { load, classify, combine, label, topLabel, cropName, advice, sure, sick, chip, kind, chipHtml, cardHtml, MIN_LEAF });
+  function diseaseCounts(photos) {
+    const counts = new Map();
+    for (const p of photos || []) {
+      const ai = p && p.ai;
+      if (!sick(ai)) continue;
+      const k = ai.key;
+      const cur = counts.get(k);
+      if (cur) cur.count++;
+      else counts.set(k, { key: k, label: label(ai), crop: cropName(ai), count: 1 });
+    }
+    return [...counts.values()].sort((a, b) => b.count - a.count);
+  }
+  function status() {
+    return { ready: api.ready, error: api.error, ms: api.ms, meta: api.meta };
+  }
+
+  return Object.assign(api, { load, reload, classify, combine, label, topLabel, cropName, advice, sure, sick, chip, kind, chipHtml, cardHtml, diseaseCounts, status, MIN_LEAF });
 })();

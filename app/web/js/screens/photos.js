@@ -17,6 +17,10 @@
   let busy = false;
 
   function prep(p, urgent) {
+    if (promises[p.id] && (!Photos.thumb(p) || p.score === undefined)) {
+      done.delete(p.id);
+      delete promises[p.id];
+    }
     if (!promises[p.id]) {
       // A photo from the live mission already has its thumbnail: no need to queue it.
       if (Photos.thumb(p) && p.score !== undefined) { done.add(p.id); promises[p.id] = Promise.resolve(p); }
@@ -38,7 +42,10 @@
         await Photos.prepare(p);
         const r = Photos.result(p);
         // Same fields analyseSession() fills in.
-        if (r) Object.assign(p, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+        if (r) {
+          Object.assign(p, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+          if (r.ai) { p.ai = r.ai; if (typeof AI !== 'undefined' && AI.combine) p.cls = AI.combine(p.cls, r.ai); }
+        }
       } catch (e) { /* picture failed to load: the tile just stays grey */ }
       done.add(p.id);
       resolve(p);
@@ -119,7 +126,7 @@
     const s = summarySession();
     if (!s || !s.photos.length) { box.hidden = true; return; }
     box.hidden = false;
-    const ready = s.photos.every(p => done.has(p.id));
+    const ready = s.photos.every(p => done.has(p.id) && Photos.thumb(p) && p.score !== undefined);
     const k = sessionStats(s);
     const head = k.avg != null
       ? (k.n === 1 ? t('1 photo · avg {a}', { a: k.avg }) : t('{n} photos · avg {a}', { n: k.n, a: k.avg }))
@@ -177,7 +184,7 @@
     }
     if (st.look) {
       // Need every score before we know what "needs a look". Show a short wait, then draw.
-      const notReady = sessions.filter(s => !s.photos.every(p => done.has(p.id)));
+      const notReady = sessions.filter(s => !s.photos.every(p => done.has(p.id) && Photos.thumb(p) && p.score !== undefined));
       if (notReady.length) {
         list.innerHTML = `<div class="wait-msg"><span class="i spin">progress_activity</span>${t('Checking photos…')}</div>`;
         Promise.all(notReady.map(prepSession)).then(() => { if (root && root.isConnected && st.look) { drawSummary(); drawList(true); } });
@@ -215,7 +222,7 @@
         const p = s.photos.find(q => q.id === el.dataset.pid);
         tiles.set(keyOf(s.id, p.id), el);
         el._photo = p;
-        if (!done.has(p.id)) tileIO.observe(el);
+        if (!(done.has(p.id) && Photos.thumb(p) && p.score !== undefined)) tileIO.observe(el);
       });
       drawnTiles += photos.length;
     }
@@ -234,13 +241,13 @@
   }
 
   function tileHtml(s, p) {
-    const ready = done.has(p.id) && Photos.thumb(p);
+    const ready = done.has(p.id) && Photos.thumb(p) && p.score !== undefined;
     const picked = st.picked.has(keyOf(s.id, p.id));
     return `<button class="ph${ready ? '' : ' loading'}${picked ? ' picked' : ''}" data-sid="${esc(s.id)}" data-pid="${esc(p.id)}"
       aria-label="${t('Photo')} ${p.n}">
       ${ready ? `<img src="${Photos.thumb(p)}" alt="">` : ''}
       ${p.soil != null ? `<span class="soil num"><span class="i">water_drop</span>${pct(p.soil)}</span>` : ''}
-      ${ready ? badgeHtml(p) : ''}
+      ${ready ? badgeHtml(p) + aiPillHtml(p) : ''}
       <span class="tick"><span class="i${picked ? ' f' : ''}">${picked ? 'check_circle' : 'radio_button_unchecked'}</span></span>
     </button>`;
   }
@@ -248,6 +255,11 @@
     return p.score != null
       ? `<span class="badge num"><i class="dot ${clsOf(p)}"></i>${p.score}</span>`
       : `<span class="badge"><i class="dot h-none"></i>${t('No leaf')}</span>`;
+  }
+  function aiPillHtml(p) {
+    if (typeof AI === 'undefined' || !AI.sick || !AI.sick(p.ai)) return '';
+    const name = AI.label(p.ai);
+    return `<span class="ai-pill" title="${esc(name)}"><span class="i">coronavirus</span><span>${esc(name)}</span></span>`;
   }
 
   // A tile came near the screen: make its thumbnail first, then fill it in.
@@ -265,7 +277,7 @@
     if (!src) return;
     el.classList.remove('loading');
     el.insertAdjacentHTML('afterbegin', `<img src="${src}" alt="">`);
-    el.querySelector('.tick').insertAdjacentHTML('beforebegin', badgeHtml(p));
+    el.querySelector('.tick').insertAdjacentHTML('beforebegin', badgeHtml(p) + aiPillHtml(p));
   }
 
   function empty(icon, title, text, good) {

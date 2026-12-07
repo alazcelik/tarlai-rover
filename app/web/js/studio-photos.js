@@ -6,6 +6,7 @@
   // Remembered between visits, so going to a photo and coming back keeps your choice.
   const state = { filter: 'all', sort: 'new', sid: '' };
   let run = 0;          // bumps every render/leave: old async loops see it changed and stop
+  let gridRun = 0;      // bumps every drawGrid/leave: cancels stale requestAnimationFrame chunks
   let main = null;
 
   const FILTERS = [
@@ -13,6 +14,7 @@
     { id: 'mid', label: 'Needs a look', dot: 'h-mid' },
     { id: 'ok', label: 'Healthy', dot: 'h-ok' },
     { id: 'bad', label: 'Unhealthy', dot: 'h-bad' },
+    { id: 'sick', label: 'Diseases found', dot: 'h-bad' },
   ];
   const SORTS = [
     { id: 'new', label: 'Newest' },
@@ -24,7 +26,8 @@
   function pick() {
     let list = Sessions.allPhotos();
     if (state.sid) list = list.filter(p => p.sid === state.sid);
-    if (state.filter !== 'all') list = list.filter(p => p.cls === state.filter);
+    if (state.filter === 'sick') list = list.filter(p => typeof AI !== 'undefined' && AI.sick(p.ai));
+    else if (state.filter !== 'all') list = list.filter(p => p.cls === state.filter);
     const by = {
       new: (a, b) => b.t - a.t,
       // photos without a score yet (still analysing) go to the end
@@ -41,10 +44,12 @@
     const soil = p.soil != null
       ? `<span class="sv-soil num"><span class="i">water_drop</span>${pct(p.soil)}</span>` : '';
     const where = p.row ? ' · ' + t('Row {n}', { n: p.row }) : '';
+    const aiChip = typeof AI !== 'undefined' && p.ai && (AI.sick(p.ai) || AI.sure(p.ai))
+      ? `<div class="sv-ai">${AI.chipHtml(p.ai)}</div>` : '';
     return `<button class="sv-card" data-sid="${esc(p.sid)}" data-pid="${esc(p.id)}">
       <div class="sv-thumb">${th ? `<img src="${th}" alt="">` : '<span class="sv-wait"></span>'}${soil}${badge}</div>
       <div class="sv-cap"><div class="sv-cap1"><b>${esc(sessionName({ name: p.sname }))}</b><span class="num">${fmtTime(p.t)}</span></div>
-        <span class="num">${t('Photo {n}', { n: p.n })}${where} · ${fmtDay(p.t)}</span></div>
+        <span class="num">${t('Photo {n}', { n: p.n })}${where} · ${fmtDay(p.t)}</span>${aiChip}</div>
     </button>`;
   }
 
@@ -61,6 +66,7 @@
     $('.sv-count', main).textContent = meta;
     $('.sv-busy', main).hidden = !busy;
 
+    const g = ++gridRun;
     const grid = $('.sv-grid', main);
     if (!list.length) {
       grid.innerHTML = `<div class="sv-empty"><span class="i">photo_library</span>
@@ -73,7 +79,7 @@
     grid.innerHTML = '';
     let i = 0;
     (function chunk() {
-      if (my !== run || !main) return;
+      if (my !== run || g !== gridRun || !main) return;
       grid.insertAdjacentHTML('beforeend', list.slice(i, i + 40).map(card).join(''));
       i += 40;
       if (i < list.length) requestAnimationFrame(chunk);
@@ -139,6 +145,6 @@
 
   Studio.view('photos', {
     render,
-    leave() { run++; main = null; },
+    leave() { run++; gridRun++; main = null; },
   });
 })();
