@@ -1,0 +1,63 @@
+[
+  {
+    "id": "default",
+    "model": "plantvillage-38-mobilenetv2",
+    "name": "PlantVillage 38 (MobileNetV2)",
+    "tr_name": "PlantVillage 38 (MobileNetV2)",
+    "description": "Built-in offline model covering 38 classes across 14 crops (Tomato, Pepper, Potato, Corn, Apple, Grape, and more).",
+    "tr_description": "Dahili çevrimdışı model: 14 bitkide 38 hastalık ve sağlıklı yaprak sınıfı (Domates, Biber, Patates, Mısır, Elma, Üzüm ve dahası).",
+    "crops": 14,
+    "classCount": 38,
+    "sizeMB": 4.8,
+    "accuracy": "95.4%",
+    "status": "installed",
+    "builtin": true,
+    "onnx": "models/leaf.onnx",
+    "meta": "models/leaf.json"
+  },
+  {
+    "id": "tarlai-leaf-v1",
+    "model": "tarlai-leaf-v1",
+    "name": "tarlAI Core 17 (Field + Lab)",
+    "tr_name": "tarlAI Çekirdek 17 (Tarla + Lab)",
+    "description": "Tomato, Pepper, Potato, and Corn trained on PlantVillage + PlantDoc field photos with black-background leaf cut-outs.",
+    "tr_description": "Domates, Biber, Patates ve Mısır; yaprak ayırmalı PlantVillage + PlantDoc tarla fotoğraflarıyla eğitilir.",
+    "crops": 4,
+    "classCount": 17,
+    "sizeMB": 2.5,
+    "accuracy": "Colab",
+    "status": "colab",
+    "builtin": false,
+    "colabUrl": "https://colab.research.google.com/github/alazcelik/tarlai-rover/blob/main-za4pms/ai/tarlai_train_colab.ipynb"
+  },
+  {
+    "id": "tarlai-tomato-focus",
+    "model": "tarlai-tomato-focus",
+    "name": "Tomato Specialist (10 classes)",
+    "tr_name": "Domates Uzmanı (10 sınıf)",
+    "description": "Focused tomato-only pack covering healthy leaves and 9 common tomato diseases for greenhouse and field rows.",
+    "tr_description": "Sera ve tarla sıraları için sağlıklı yaprak ve 9 yaygın domates hastalığına odaklanan özel paket.",
+    "crops": 1,
+    "classCount": 10,
+    "sizeMB": 2.4,
+    "accuracy": "Colab",
+    "status": "colab",
+    "builtin": false,
+    "colabUrl": "https://colab.research.google.com/github/alazcelik/tarlai-rover/blob/main-za4pms/ai/tarlai_train_colab.ipynb"
+  },
+  {
+    "id": "tarlai-leafseg-v1",
+    "model": "tarlai-leafseg-v1",
+    "name": "Leaf Cut-Out Model (MobileNetV3 UNet)",
+    "tr_name": "Yaprak Ayırma Modeli (MobileNetV3 UNet)",
+    "description": "Separates leaves from soil and sky before analysis; a fast colour-mask fallback is already built in.",
+    "tr_description": "Analiz öncesi yaprakları toprak ve gökyüzünden ayırır; hızlı renk maskesi yedeği uygulamada zaten hazırdır.",
+    "crops": 0,
+    "classCount": 2,
+    "sizeMB": 1.8,
+    "accuracy": "Colab",
+    "status": "colab",
+    "builtin": false,
+    "colabUrl": "https://colab.research.google.com/github/alazcelik/tarlai-rover/blob/main-za4pms/ai/tarlai_train_colab.ipynb"
+  }
+]

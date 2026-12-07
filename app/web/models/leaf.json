@@ -1,0 +1,357 @@
+{
+  "model": "plantvillage-38-mobilenetv2",
+  "name": "PlantVillage 38 (MobileNetV2)",
+  "version": "1.0",
+  "input": {
+    "size": 224,
+    "mean": [0.5, 0.5, 0.5],
+    "std": [0.5, 0.5, 0.5],
+    "layout": "NCHW",
+    "resize": "center-crop",
+    "mask": false
+  },
+  "classes": [
+    {
+      "key": "apple_scab",
+      "crop": "Apple",
+      "name": "Apple scab",
+      "tr": "Elma karalekesi",
+      "healthy": false,
+      "advice": "Dark olive spots on leaves. Rake up fallen leaves in autumn and prune the canopy so air moves through.",
+      "advice_tr": "Yapraklarda koyu zeytin yeşili lekeler. Sonbaharda dökülen yaprakları topla ve ağacı havalanacak şekilde buda."
+    },
+    {
+      "key": "apple_black_rot",
+      "crop": "Apple",
+      "name": "Black rot",
+      "tr": "Kara çürüklük",
+      "healthy": false,
+      "advice": "Prune out dead branches and mummified fruit, and clear fallen leaves away from the tree.",
+      "advice_tr": "Kuru dalları ve ağaçta kalan çürük meyveleri budayıp uzaklaştır, yerdeki yaprakları temizle."
+    },
+    {
+      "key": "apple_cedar_rust",
+      "crop": "Apple",
+      "name": "Cedar apple rust",
+      "tr": "Elma memeli pası",
+      "healthy": false,
+      "advice": "Bright orange-yellow spots on leaves. Remove nearby juniper galls if possible and pick resistant apple varieties next time.",
+      "advice_tr": "Yapraklarda parlak turuncu-sarı lekeler. Yakındaki ardıç urlarını temizle, yeni dikimde dayanıklı çeşit seç."
+    },
+    {
+      "key": "apple_healthy",
+      "crop": "Apple",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep checking the canopy after wet spring weather.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Özellikle yağışlı bahar günlerinden sonra kontrol etmeye devam et."
+    },
+    {
+      "key": "blueberry_healthy",
+      "crop": "Blueberry",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep soil evenly moist and acidic with pine-bark mulch.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Toprağı nemli ve asidik tutmak için çam kabuğu malçı kullanabilirsin."
+    },
+    {
+      "key": "cherry_powdery_mildew",
+      "crop": "Cherry",
+      "name": "Powdery mildew",
+      "tr": "Külleme",
+      "healthy": false,
+      "advice": "White powdery dust on young leaves. Prune crowded shoots for airflow and avoid over-fertilising with nitrogen.",
+      "advice_tr": "Genç yapraklarda beyaz unsu tabaka. Sıkışık sürgünleri budayıp havalandır, aşırı azotlu gübreden kaçın."
+    },
+    {
+      "key": "cherry_healthy",
+      "crop": "Cherry",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep watering regularly and watch new shoots for pests or mildew.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Düzenli sulamaya devam et ve yeni sürgünleri ara sıra kontrol et."
+    },
+    {
+      "key": "corn_gray_leaf_spot",
+      "crop": "Corn",
+      "name": "Gray leaf spot",
+      "tr": "Gri yaprak lekesi",
+      "healthy": false,
+      "advice": "Grey rectangular spots, likes humid weather. Rotate crops and plough or remove crop leftovers after harvest.",
+      "advice_tr": "Gri dikdörtgen lekeler, nemli havayı sever. Ekim nöbeti uygula, hasat sonrası artıkları temizle."
+    },
+    {
+      "key": "corn_common_rust",
+      "crop": "Corn",
+      "name": "Common rust",
+      "tr": "Pas hastalığı",
+      "healthy": false,
+      "advice": "Small rust-brown bumps. Usually mild; watch it, and choose resistant seed next year.",
+      "advice_tr": "Küçük pas renkli kabarcıklar. Genelde hafiftir; takip et, seneye dayanıklı tohum seç."
+    },
+    {
+      "key": "corn_northern_leaf_blight",
+      "crop": "Corn",
+      "name": "Northern leaf blight",
+      "tr": "Kuzey yaprak yanıklığı",
+      "healthy": false,
+      "advice": "Long grey-brown streaks. Remove crop leftovers after harvest and rotate crops next season.",
+      "advice_tr": "Uzun gri-kahve çizgiler. Hasattan sonra artıkları temizle ve gelecek sezon ekim nöbeti uygula."
+    },
+    {
+      "key": "corn_healthy",
+      "crop": "Corn",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep checking every week.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Her hafta kontrol etmeye devam et."
+    },
+    {
+      "key": "grape_black_rot",
+      "crop": "Grape",
+      "name": "Black rot",
+      "tr": "Kara çürüklük",
+      "healthy": false,
+      "advice": "Reddish-brown spots with dark edges. Remove shrivelled berries and infected leaves, and open the canopy to sun and wind.",
+      "advice_tr": "Koyu kenarlı kızıl-kahve lekeler. Kurumuş salkımları ve hastalıklı yaprakları topla, asmayı güneş ve rüzgâra aç."
+    },
+    {
+      "key": "grape_esca",
+      "crop": "Grape",
+      "name": "Esca (black measles)",
+      "tr": "Kav (Esca) hastalığı",
+      "healthy": false,
+      "advice": "Tiger-stripe yellowing between veins. Mark affected vines, prune dead wood in dry weather, and clean pruning shears.",
+      "advice_tr": "Damarlar arasında kaplan çizgisi gibi sararmalar. Kuru havada ölü odunu buda, budama makasını her asmadan sonra temizle."
+    },
+    {
+      "key": "grape_leaf_blight",
+      "crop": "Grape",
+      "name": "Isariopsis leaf spot",
+      "tr": "Yaprak lekesi",
+      "healthy": false,
+      "advice": "Dark brown angular spots on older leaves. Remove fallen leaves after harvest and improve airflow around the vines.",
+      "advice_tr": "Yaşlı yapraklarda koyu kahverengi lekeler. Hasattan sonra dökülen yaprakları temizle ve bağ içi havalanmayı artır."
+    },
+    {
+      "key": "grape_healthy",
+      "crop": "Grape",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep the canopy airy and check undersides of leaves after rain.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Asma içini havadar tut ve yağmurdan sonra yaprak altlarını kontrol et."
+    },
+    {
+      "key": "orange_haunglongbing",
+      "crop": "Orange",
+      "name": "Citrus greening",
+      "tr": "Turunçgil yeşillenme hastalığı",
+      "healthy": false,
+      "advice": "Blotchy uneven yellowing spread by psyllids. Contact your local agricultural extension office immediately and control psyllids.",
+      "advice_tr": "Psillid böceğiyle taşınan düzensiz sarı alacalanma. Hemen il/ilçe tarım müdürlüğüne danış ve vektör böcekle mücadele et."
+    },
+    {
+      "key": "peach_bacterial_spot",
+      "crop": "Peach",
+      "name": "Bacterial spot",
+      "tr": "Bakteriyel leke",
+      "healthy": false,
+      "advice": "Small purplish spots that drop out leaving shot-holes. Prune for airflow, avoid overhead watering, and protect trees from wind.",
+      "advice_tr": "Kurşun deliği gibi dökülen küçük morumsu lekeler. Havalanma için buda, üstten sulama yapma, rüzgâra karşı koru."
+    },
+    {
+      "key": "peach_healthy",
+      "crop": "Peach",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Water at the root zone and keep monitoring new growth.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Kök bölgesinden sulamaya ve yeni sürgünleri izlemeye devam et."
+    },
+    {
+      "key": "pepper_bacterial_spot",
+      "crop": "Bell pepper",
+      "name": "Bacterial spot",
+      "tr": "Bakteriyel leke",
+      "healthy": false,
+      "advice": "Spread by water splashes. Remove spotted leaves, water at the roots, and rotate crops next year.",
+      "advice_tr": "Su sıçramasıyla yayılır. Lekeli yaprakları kopar, kökten sula, seneye ekim yerini değiştir."
+    },
+    {
+      "key": "pepper_healthy",
+      "crop": "Bell pepper",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep watering at the roots and check again next week.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Kökten sulamaya devam et, haftaya tekrar bak."
+    },
+    {
+      "key": "potato_early_blight",
+      "crop": "Potato",
+      "name": "Early blight",
+      "tr": "Erken yanıklık",
+      "healthy": false,
+      "advice": "Brown rings on older leaves. Remove spotted leaves and keep plants well fed and watered at the base.",
+      "advice_tr": "Yaşlı yapraklarda kahverengi halkalar. Lekeli yaprakları kopar, bitkiyi iyi besle ve dipten sula."
+    },
+    {
+      "key": "potato_late_blight",
+      "crop": "Potato",
+      "name": "Late blight",
+      "tr": "Geç yanıklık (mildiyö)",
+      "healthy": false,
+      "advice": "Spreads fast in cool, wet weather. Act quickly: remove sick plants and ask an agronomist about treatment.",
+      "advice_tr": "Serin ve nemli havada hızla yayılır. Çabuk davran: hasta bitkileri sök, bir ziraat mühendisine danış."
+    },
+    {
+      "key": "potato_healthy",
+      "crop": "Potato",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep checking, especially after rain.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Özellikle yağmurdan sonra kontrol etmeye devam et."
+    },
+    {
+      "key": "raspberry_healthy",
+      "crop": "Raspberry",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep canes thinned for good airflow and water at soil level.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Hava akışı için sürgünleri seyrek tut ve topraktan sula."
+    },
+    {
+      "key": "soybean_healthy",
+      "crop": "Soybean",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep scouting the field weekly for insects or spots.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Tarlayı haftalık olarak zararlı ve leke açısından kontrol etmeye devam et."
+    },
+    {
+      "key": "squash_powdery_mildew",
+      "crop": "Squash",
+      "name": "Powdery mildew",
+      "tr": "Külleme",
+      "healthy": false,
+      "advice": "White powdery patches on leaves. Remove badly coated leaves, water at the soil in the morning, and ask an agronomist if spreading fast.",
+      "advice_tr": "Yapraklarda beyaz unsu lekeler. Çok kaplanan yaprakları al, sabahları topraktan sula, hızla yayılırsa ziraat mühendisine danış."
+    },
+    {
+      "key": "strawberry_leaf_scorch",
+      "crop": "Strawberry",
+      "name": "Leaf scorch",
+      "tr": "Yaprak yanıklığı",
+      "healthy": false,
+      "advice": "Purplish-brown spots that merge and dry the leaf edge. Remove old spotted leaves and use drip irrigation instead of sprinklers.",
+      "advice_tr": "Birleşip yaprak kenarını kurutan morumsu kahve lekeler. Eski lekeli yaprakları temizle ve damla sulama kullan."
+    },
+    {
+      "key": "strawberry_healthy",
+      "crop": "Strawberry",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep straw mulch dry under the fruit and water at the roots.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Meyvelerin altını kuru malçla koru ve kökten sula."
+    },
+    {
+      "key": "tomato_bacterial_spot",
+      "crop": "Tomato",
+      "name": "Bacterial spot",
+      "tr": "Bakteriyel leke",
+      "healthy": false,
+      "advice": "Spread by water splashes. Do not work with wet plants and remove spotted leaves.",
+      "advice_tr": "Su sıçramasıyla yayılır. Bitkiler ıslakken çalışma, lekeli yaprakları kopar."
+    },
+    {
+      "key": "tomato_early_blight",
+      "crop": "Tomato",
+      "name": "Early blight",
+      "tr": "Erken yanıklık",
+      "healthy": false,
+      "advice": "Brown rings on older leaves. Remove the spotted leaves, water the soil not the leaves, and mulch.",
+      "advice_tr": "Yaşlı yapraklarda kahverengi halkalar. Lekeli yaprakları kopar, yaprağı değil toprağı sula, malçla."
+    },
+    {
+      "key": "tomato_late_blight",
+      "crop": "Tomato",
+      "name": "Late blight",
+      "tr": "Geç yanıklık (mildiyö)",
+      "healthy": false,
+      "advice": "Spreads fast in cool, wet weather. Remove sick plants quickly and ask an agronomist about a spray.",
+      "advice_tr": "Serin ve nemli havada hızla yayılır. Hasta bitkileri hemen sök, ilaç için bir ziraat mühendisine danış."
+    },
+    {
+      "key": "tomato_leaf_mold",
+      "crop": "Tomato",
+      "name": "Leaf mold",
+      "tr": "Yaprak küfü",
+      "healthy": false,
+      "advice": "Likes humid air. Give plants more space and air, and remove the worst leaves.",
+      "advice_tr": "Nemli havayı sever. Bitkiler arasını aç, havalandır, en kötü yaprakları kopar."
+    },
+    {
+      "key": "tomato_septoria",
+      "crop": "Tomato",
+      "name": "Septoria leaf spot",
+      "tr": "Septorya yaprak lekesi",
+      "healthy": false,
+      "advice": "Many small spots with dark edges. Remove lower leaves and avoid wetting the foliage.",
+      "advice_tr": "Kenarı koyu çok sayıda küçük leke. Alt yaprakları kopar, yaprakları ıslatma."
+    },
+    {
+      "key": "tomato_spider_mites",
+      "crop": "Tomato",
+      "name": "Spider mites",
+      "tr": "Kırmızı örümcek",
+      "healthy": false,
+      "advice": "Tiny yellow speckles and fine webbing under dry, hot leaves. Rinse the undersides with water and ask an agronomist if severe.",
+      "advice_tr": "Sıcak ve kurak havada küçük sarı benekler ve ince ağlar. Yaprak altlarını kontrol et, yoğunlaşmışsa ziraat mühendisine danış."
+    },
+    {
+      "key": "tomato_target_spot",
+      "crop": "Tomato",
+      "name": "Target spot",
+      "tr": "Hedef leke",
+      "healthy": false,
+      "advice": "Concentric brown spots on older leaves. Remove infected lower leaves, improve airflow, and water at the roots.",
+      "advice_tr": "Yaşlı yapraklarda iç içe halkalı kahverengi lekeler. Alttaki hasta yaprakları temizle, havalandırmayı artır ve kökten sula."
+    },
+    {
+      "key": "tomato_yellow_leaf_curl",
+      "crop": "Tomato",
+      "name": "Yellow leaf curl virus",
+      "tr": "Sarı yaprak kıvırcıklığı virüsü",
+      "healthy": false,
+      "advice": "Carried by whiteflies. Pull out sick plants and control whiteflies with yellow sticky traps.",
+      "advice_tr": "Beyaz sinekle taşınır. Hasta bitkileri sök, beyaz sineği sarı yapışkan tuzaklarla kontrol et."
+    },
+    {
+      "key": "tomato_mosaic",
+      "crop": "Tomato",
+      "name": "Mosaic virus",
+      "tr": "Mozaik virüsü",
+      "healthy": false,
+      "advice": "No cure. Remove sick plants and wash hands and tools before touching healthy ones.",
+      "advice_tr": "Tedavisi yok. Hasta bitkileri sök, sağlamlara dokunmadan önce elini ve aletleri yıka."
+    },
+    {
+      "key": "tomato_healthy",
+      "crop": "Tomato",
+      "name": "Healthy",
+      "tr": "Sağlıklı",
+      "healthy": true,
+      "advice": "Leaf looks healthy. Keep watering at the roots and check again next week.",
+      "advice_tr": "Yaprak sağlıklı görünüyor. Kökten sulamaya devam et, haftaya tekrar bak."
+    }
+  ]
+}
