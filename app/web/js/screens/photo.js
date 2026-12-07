@@ -201,7 +201,7 @@
         <div><span class="i">water_drop</span><small>${t('Soil')}</small><b class="num">${pct(p.soil)}</b></div>
         <div><span class="i">photo_camera</span><small>${t('Camera')}</small><b class="num">${p.pan != null ? t('Pan {n}°', { n: signed(p.pan) }) : '—'}</b></div>
         <div><span class="i">schedule</span><small>${t('Taken')}</small><b class="num">${fmtTime(p.t, true)}</b><em>${fmtDay(p.t)}</em></div>
-        <div><span class="i">route</span><small>${t('Mission')}</small><b>${esc(sessName(s))}</b><em>${p.d != null ? t('{n} m along the route', { n: Math.round(p.d) }) : ''}</em></div>
+        <div><span class="i">route</span><small>${t('Mission')}</small><b class="wrap">${esc(sessName(s))}</b><em>${p.d != null ? t('{n} m along the route', { n: Math.round(p.d) }) : ''}</em></div>
       </section>
 
       ${remarks ? `

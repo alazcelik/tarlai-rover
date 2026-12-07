@@ -196,7 +196,8 @@
     const now = performance.now();
     if (mapOn && (now - lastMapAt > 480 || mapSid !== s.id)) {
       lastMapAt = now; mapSid = s.id;
-      $('.map .svgbox', root).innerHTML = FieldMap.svg(s, { orient: 'landscape', live: true, mode: 'leaf', slice: true });
+      $('.map .svgbox', root).innerHTML = FieldMap.svg(s, { orient: 'landscape', live: true, mode: 'leaf',
+        slice: !matchMedia('(orientation: portrait)').matches });   // fill the box in landscape; in portrait the box is too wide, show it all
     }
 
     missionCard(st, m, s);

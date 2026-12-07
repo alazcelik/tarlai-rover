@@ -5,7 +5,7 @@
 //   - "Spots getting worse": same place on the route, score dropped by 10 or more since the last visit
 // The chart is plain hand-written SVG; its colours come from CSS classes so dark mode just works.
 (() => {
-  let run = 0, main = null, onResize = null;
+  let run = 0, main = null, watcher = null;   // watcher: ResizeObserver on the chart box
   const WORSE_BY = 10;     // points a spot must lose before we list it
 
   const avgOf = arr => arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : null;
@@ -216,12 +216,15 @@
         ${worseList(d)}
       </div>
       ${rowTable(d)}`;
-    drawChart(d);
-    // Redraw the chart when the window changes size (it is drawn at real pixel width).
-    if (onResize) removeEventListener('resize', onResize);
-    let timer;
-    onResize = () => { clearTimeout(timer); timer = setTimeout(() => drawChart(d), 120); };
-    addEventListener('resize', onResize);
+    // Redraw the chart whenever its box changes width (it is drawn at real pixel width).
+    // ResizeObserver also fires once right away, which does the first drawing.
+    if (watcher) watcher.disconnect();
+    let lastW = 0;
+    watcher = new ResizeObserver(() => {
+      const w = $('.sv-chartbox', root).clientWidth;
+      if (w !== lastW) { lastW = w; drawChart(d); }
+    });
+    watcher.observe($('.sv-chartbox', root));
     body.onclick = e => {
       const b = e.target.closest('[data-pid]');
       if (b) Studio.go('sessions', { sid: b.dataset.sid, pid: b.dataset.pid });
@@ -232,8 +235,8 @@
     render,
     leave() {
       run++; main = null;
-      if (onResize) removeEventListener('resize', onResize);
-      onResize = null;
+      if (watcher) watcher.disconnect();
+      watcher = null;
     },
   });
 })();

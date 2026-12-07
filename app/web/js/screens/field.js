@@ -109,7 +109,8 @@
     else if (cur.mode === 'soil') el.innerHTML =
       `<span>${t('Dry')}<i class="f-grad"></i>${t('Wet')}</span>`;
     else el.innerHTML =
-      `<span><i class="f-start"></i>${t('Start')}</span><span><i class="f-line"></i>${t('Driven')}</span><span><i class="f-rov"><span class="i f">navigation</span></i>${t('Rover')}</span>`;
+      `<span><i class="f-start"></i>${t('Start')}</span><span><i class="f-line"></i>${t('Driven')}</span>` +
+      (isLive(cur.s) ? `<span><i class="f-rov"><span class="i f">navigation</span></i>${t('Rover')}</span>` : '');
   }
 
   // ---------------------------------------------------------------- the map
@@ -143,7 +144,9 @@
     const el = $('.f-sheet', cur.root);
     const s = cur.s;
     const p = cur.pid && s.photos.find(q => q.id === cur.pid);
-    if (!p) { cur.pid = null; el.innerHTML = summaryHtml(s); return; }
+    if (!p) cur.pid = null;
+    // The Path view has no dots, so it shows the summary (the chosen photo comes back in the other views).
+    if (!p || cur.mode === 'path') { el.innerHTML = summaryHtml(s); return; }
 
     const cls = p.cls || 'none';
     const g = p.green ?? 0, y = p.yellow ?? 0, b = p.brown ?? 0;
@@ -317,8 +320,24 @@
 
   // ---------------------------------------------------------------- other sessions (layers button)
   function pickSession() {
+    const sh = App.sheet(sessionListHtml());
+    sh.classList.add('scr-field-sheet');
+    sh.addEventListener('click', e => {
+      const row = e.target.closest('[data-sid]');
+      if (!row) return;
+      App.closeSheet();
+      if (row.dataset.sid !== cur.s.id) App.replace('field', { sid: row.dataset.sid });
+    });
+    // Older sessions may not have their leaf scores worked out yet: do that, then fill in the numbers.
+    (async () => {
+      for (const s of Sessions.all()) if (s.photos.some(p => p.score == null)) await analyseSession(s);
+      if (sh.isConnected) sh.innerHTML = sessionListHtml();
+    })();
+  }
+
+  function sessionListHtml() {
     const list = Sessions.all();
-    const html = `
+    return `
       <div class="f-pick">
         <h2>${t('Sessions')}</h2>
         ${list.map(s => {
@@ -337,14 +356,6 @@
           </button>`;
         }).join('')}
       </div>`;
-    const sh = App.sheet(html);
-    sh.classList.add('scr-field-sheet');
-    sh.addEventListener('click', e => {
-      const row = e.target.closest('[data-sid]');
-      if (!row) return;
-      App.closeSheet();
-      if (row.dataset.sid !== cur.s.id) App.replace('field', { sid: row.dataset.sid });
-    });
   }
 
   // ---------------------------------------------------------------- share a text summary

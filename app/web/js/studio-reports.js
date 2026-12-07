@@ -9,6 +9,8 @@
   let mainEl = null;
 
   const clsName = c => ({ ok: 'Healthy', mid: 'Check', bad: 'Unhealthy' }[c] || 'No leaves found');
+  // Demo session names are translated by the shell's sessionName(); a name the user typed stays as is.
+  const nm = s => typeof sessionName === 'function' ? sessionName(s) : s.name;
   const photoNo = p => t('Photo {n}', { n: p.n });
 
   // ---------------------------------------------------------------- the report (pure HTML string)
@@ -49,7 +51,7 @@
       </header>
 
       <section class="sr-title">
-        <h2>${esc(s.name)}</h2>
+        <h2>${esc(nm(s))}</h2>
         <div class="sr-facts">
           <span><span class="i">calendar_today</span>${esc(fmtDayLong(s.start))}</span>
           <span><span class="i">schedule</span>${esc(fmtTime(s.start))}–${esc(fmtTime(end))}</span>
@@ -117,7 +119,7 @@
   function listHtml(all) {
     if (!all.length) return `<p class="sr-empty">${esc(t('No sessions yet.'))}</p>`;
     return all.map(s => `<button class="sr-item${s.id === sid ? ' on' : ''}" data-sid="${esc(s.id)}">
-        <span class="i">description</span><span class="sr-it"><b>${esc(s.name)}</b><small>${esc(fmtDay(s.start))} · ${esc(t('{n} photos', { n: s.photos.length }))}</small></span>
+        <span class="i">description</span><span class="sr-it"><b>${esc(nm(s))}</b><small>${esc(fmtDay(s.start))} · ${esc(t('{n} photos', { n: s.photos.length }))}</small></span>
       </button>`).join('');
   }
 
@@ -126,7 +128,7 @@
     const box = $('.sr-preview', mainEl);
     const my = ++token;
     if (!s) { box.innerHTML = `<p class="sr-empty">${esc(t('Pick a session on the left.'))}</p>`; printRoot().innerHTML = ''; return; }
-    $('h1', mainEl).textContent = t('Report: {name}', { name: s.name });
+    $('h1', mainEl).textContent = t('Report: {name}', { name: nm(s) });
     box.innerHTML = `<div class="sr-wait"><span class="i">hourglass_top</span>${esc(t('Checking the photos…'))}</div>`;
     await analyseSession(s);          // fills score / colour split (cached after the first time)
     if (my !== token || !mainEl) return;

@@ -1,0 +1,47 @@
+// Turkish words for the Studio shell (js/studio.js) and the Sessions view (js/studio-sessions.js).
+Object.assign(I18N_TR, {
+  // shell
+  "Coming soon": "Yakında",
+  "Offline": "Çevrimdışı",
+  "Online": "Çevrimiçi",
+  "Demo rover": "Deneme robotu",
+  "{n} photos": "{n} fotoğraf",
+  "No sessions yet": "Henüz oturum yok",
+  "Run a mission with the rover, then get the new photos.": "Robotla bir görev yap, sonra yeni fotoğrafları al.",
+  // sessions view: top bar
+  "now": "şimdi",
+  "{n} m driven": "{n} m yol",
+  "Up to date": "Her şey güncel",
+  "{n} new photos": "{n} yeni fotoğraf",
+  "Today's check": "Bugünkü kontrol",
+  "CSV saved": "CSV kaydedildi",
+  // summary
+  "{n} healthy": "{n} sağlıklı",
+  "{n} check": "{n} kontrol",
+  "{n} unhealthy": "{n} sağlıksız",
+  "No soil readings": "Toprak ölçümü yok",
+  "row {n}": "{n}. sıra",
+  "Row {n}": "{n}. sıra",
+  // map
+  "Dry": "Kuru",
+  "Wet": "Islak",
+  "Route driven": "Gidilen yol",
+  "No map for these photos": "Bu fotoğrafların haritası yok",
+  "Map not available": "Harita yok",
+  // table + detail
+  "Photo {n}": "Fotoğraf {n}",
+  "No photos yet": "Henüz fotoğraf yok",
+  "Checking leaves…": "Yapraklar inceleniyor…",
+  "No plant found": "Bitki bulunamadı",
+  "Looks healthy": "Sağlıklı görünüyor",
+  "Unhealthy plant": "Sağlıksız bitki",
+  "Photos appear here as the rover takes them.": "Robot fotoğraf çektikçe burada görünür.",
+  "Green {v}": "Yeşil {v}",
+  "Yellow {v}": "Sarı {v}",
+  "Brown {v}": "Kahverengi {v}",
+  "Pan {a}°": "Yatay {a}°",
+  "today": "bugün",
+  "No earlier photos of this spot yet.": "Bu noktanın daha önceki fotoğrafı yok.",
+  "Add a note…": "Not ekle…",
+  "Note saved": "Not kaydedildi",
+});

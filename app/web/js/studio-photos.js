@@ -43,8 +43,8 @@
     const where = p.row ? ' · ' + t('Row {n}', { n: p.row }) : '';
     return `<button class="sv-card" data-sid="${esc(p.sid)}" data-pid="${esc(p.id)}">
       <div class="sv-thumb">${th ? `<img src="${th}" alt="">` : '<span class="sv-wait"></span>'}${soil}${badge}</div>
-      <div class="sv-cap"><b>${esc(sessionName({ name: p.sname }))}</b>
-        <span class="num">${t('Photo {n}', { n: p.n })}${where} · ${fmtDay(p.t)} ${fmtTime(p.t)}</span></div>
+      <div class="sv-cap"><div class="sv-cap1"><b>${esc(sessionName({ name: p.sname }))}</b><span class="num">${fmtTime(p.t)}</span></div>
+        <span class="num">${t('Photo {n}', { n: p.n })}${where} · ${fmtDay(p.t)}</span></div>
     </button>`;
   }
 

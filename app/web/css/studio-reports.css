@@ -103,12 +103,12 @@ html[data-theme=dark] .sr-page svg g[stroke="#C5D6AE"]{stroke:#C5D6AE}
 
 /* ---------- printing: only the copy in #sr-print-root, on A4 ---------- */
 #sr-print-root{display:none}
-@page{size:A4;margin:0}
+@page{size:A4;margin:12mm 13mm}
 @media print{
   html,body{background:#fff!important;height:auto!important;overflow:visible!important}
   body>*:not(#sr-print-root){display:none!important}
   #sr-print-root{display:block}
-  #sr-print-root .sr-page{width:210mm;min-height:0;padding:12mm 13mm;box-shadow:none;
+  #sr-print-root .sr-page{width:auto;min-height:0;padding:0;box-shadow:none;
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
   .sr-head,.sr-title,.sr-sum,.sr-mapsec,.sr-tab tr,.sr-grid figure,.sr-foot{break-inside:avoid}
   .sr-sec h3{break-after:avoid}
