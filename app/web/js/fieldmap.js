@@ -111,7 +111,7 @@ const FieldMap = (() => {
 
     // scale bar: 5 m
     if (!compact) {
-      out += `<g transform="translate(${M + 4} ${f1(vh - 10)})" fill="#7C877F" font-family="Manrope, sans-serif" font-weight="700" font-size="12"><rect width="${5 * S}" height="3" rx="1.5" y="-4"/><text x="${5 * S + 6}" y="0">5 m</text></g>`;
+      out += `<g transform="translate(${M + 4} ${f1(vh - 6)})" fill="#7C877F" font-family="Manrope, sans-serif" font-weight="700" font-size="12"><rect width="${5 * S}" height="3" rx="1.5" y="-4"/><text x="${5 * S + 6}" y="0">5 m</text></g>`;
     }
     return out + '</svg>';
   }
