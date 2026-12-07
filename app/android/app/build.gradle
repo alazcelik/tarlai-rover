@@ -1,0 +1,27 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.tarlai.app"
+    compileSdk 34
+    defaultConfig {
+        applicationId "com.tarlai.app"
+        minSdk 26          // Android 8.0 and newer
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Demo app: the release build is signed with the debug key so it installs straight away.
+            signingConfig signingConfigs.debug
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    // The app's screens are the web files in app/web. They are copied in here at build time,
+    // so there is only ever one copy to edit.
+    sourceSets { main { assets.srcDirs = ["../../web-build"] } }
+}

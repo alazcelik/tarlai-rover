@@ -1,0 +1,244 @@
+// Field layout, saved missions ("sessions") and settings.
+// Everything is kept in the phone's / computer's localStorage, so it survives closing the app.
+
+// ------------------------------------------------------------------ small helpers
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Repeatable random numbers, so the demo history looks the same every time.
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// ------------------------------------------------------------------ the field (metres)
+// 5 crop rows running left-right. The rover drives in the lane just above each row,
+// with the camera turned toward the row, and makes a U-turn at the end of every lane.
+const FIELD = (() => {
+  const W = 12, H = 7.2, ROWS = 5;
+  const rowY = i => 1.2 + i * 1.3;           // centre line of crop row i
+  const laneY = i => rowY(i) - 0.65;         // where the rover drives for row i
+  const X0 = 0.5, X1 = 11.5, R = 0.65;       // lane start/end, U-turn radius
+
+  // The planned route as a list of points, about every 10 cm.
+  const pts = [];
+  for (let i = 0; i < ROWS; i++) {
+    const y = laneY(i), ltr = i % 2 === 0;
+    const a = ltr ? X0 : X1, b = ltr ? X1 : X0;
+    const n = Math.round(Math.abs(b - a) / 0.1);
+    for (let k = 0; k <= n; k++) pts.push([a + (b - a) * k / n, y, i]);
+    if (i < ROWS - 1) {           // half circle to the next lane
+      const cx = b, cy = y + R;
+      for (let k = 1; k < 20; k++) {
+        const ang = -Math.PI / 2 + Math.PI * k / 20;
+        pts.push([cx + (ltr ? 1 : -1) * R * Math.cos(ang), cy + R * Math.sin(ang), i]);
+      }
+    }
+  }
+  // Running distance along the route, so a distance can be turned into a position.
+  const dist = [0];
+  for (let k = 1; k < pts.length; k++) dist.push(dist[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
+  const length = dist[dist.length - 1];
+
+  function at(d) {
+    d = clamp(d, 0, length);
+    let lo = 0, hi = dist.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (dist[m] <= d) lo = m; else hi = m; }
+    const p = pts[lo], q = pts[hi], f = (d - dist[lo]) / ((dist[hi] - dist[lo]) || 1);
+    return { x: p[0] + (q[0] - p[0]) * f, y: p[1] + (q[1] - p[1]) * f, row: p[2] + 1,
+      heading: Math.atan2(q[1] - p[1], q[0] - p[0]) };
+  }
+  // Points of the route between two distances (for drawing).
+  function slice(d0, d1) {
+    const out = [];
+    const a = at(d0); out.push([a.x, a.y]);
+    for (let k = 0; k < pts.length; k++) if (dist[k] > d0 && dist[k] < d1) out.push([pts[k][0], pts[k][1]]);
+    const b = at(d1); out.push([b.x, b.y]);
+    return out;
+  }
+  return { W, H, ROWS, rowY, laneY, length, at, slice, start: { x: X0, y: laneY(0) } };
+})();
+
+// Soil moisture over the field: a smooth made-up pattern (wetter at one corner, a dry patch in row 4).
+function soilAt(x, y, day = 0) {
+  const base = 40 + 9 * Math.sin(x * 0.45 + day * 0.7) + 7 * Math.cos(y * 0.9 - x * 0.2)
+    - 16 * Math.exp(-((x - 7) ** 2 + (y - 5.1) ** 2) / 4) - day * 1.2;
+  return Math.round(clamp(base, 8, 72));
+}
+
+// ------------------------------------------------------------------ demo photos
+// The demo rover has no camera, so its "photos" are parts of a few stock pictures.
+// Each stop along the route always shows the same plant (so "same spot, earlier" makes sense).
+const STOCK = { trays: 'assets/photos/trays.jpg', corn: 'assets/photos/corn.jpg', hills: 'assets/photos/hills.jpg',
+  pots: 'assets/photos/pots.jpg', rows: 'assets/photos/rows.jpg' };
+function stockFor(d, sessionSeed) {
+  const r = rng(Math.round(d * 10) * 7919 + 13);
+  const p = r();
+  const img = p < .38 ? 'trays' : p < .74 ? 'corn' : p < .87 ? 'hills' : p < .94 ? 'pots' : 'rows';
+  const w = 0.42 + r() * 0.22, h = w * 0.75 * 1.5;   // 4:3 window of a 3:2 picture
+  const j = rng(sessionSeed)() * 0.06 - 0.03;          // a little different every visit
+  return { img, crop: { x: clamp(r() * (1 - w) + j, 0, 1 - w), y: clamp(r() * (1 - h) + j, 0, 1 - h), w, h } };
+}
+
+// ------------------------------------------------------------------ images + analysis cache
+const Images = (() => {
+  const cache = {};
+  function load(src) {
+    if (!cache[src]) cache[src] = new Promise((ok, fail) => {
+      const im = new Image();
+      if (/^https?:/.test(src) && !src.startsWith(location.origin)) im.crossOrigin = 'anonymous';
+      im.onload = () => ok(im); im.onerror = fail; im.src = src;
+    });
+    return cache[src];
+  }
+  return { load };
+})();
+
+// Photo record -> thumbnail data URL + analysis (computed once, kept in memory).
+const Photos = (() => {
+  const thumbs = {}, results = {};
+  const key = p => p.src ? p.src : p.img + ':' + [p.crop.x, p.crop.y, p.crop.w].map(v => v.toFixed(3)).join(',');
+  const srcOf = p => p.src || STOCK[p.img];
+  async function prepare(p) {
+    const k = key(p);
+    if (thumbs[k]) return;
+    const im = await Images.load(srcOf(p));
+    const r = Leaf.analyse(im, p.crop, p.src ? 'leaf' : 'field');
+    results[k] = r;
+    thumbs[k] = Leaf.draw(im, p.crop, 480, Math.round(480 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .82);
+  }
+  function thumb(p) { return thumbs[key(p)] || ''; }
+  async function big(p, colour) {
+    const im = await Images.load(srcOf(p));
+    if (colour) return Leaf.colourMap(im, p.crop, results[key(p)] || Leaf.analyse(im, p.crop, p.src ? 'leaf' : 'field'), 1200).toDataURL('image/jpeg', .85);
+    return Leaf.draw(im, p.crop, 1200, Math.round(1200 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .88);
+  }
+  function result(p) { return results[key(p)]; }
+  return { prepare, thumb, big, result };
+})();
+
+// ------------------------------------------------------------------ settings
+const Settings = (() => {
+  const DEFAULTS = {
+    theme: 'system', lang: 'tr', photoEvery: 3, soilEvery: 'stop', returnAt: 25,
+    notifyBad: true, notifyDone: true, roverName: 'Field rover',
+    mode: 'demo', address: '192.168.4.1:8000', demoSpeed: 4, demoOffline: false,
+    soilCalibrated: Date.now() - 3 * 864e5,
+  };
+  let s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tarlai.settings') || '{}') };
+  const subs = [];
+  return {
+    get: k => s[k],
+    all: () => ({ ...s }),
+    set(k, v) { s[k] = v; localStorage.setItem('tarlai.settings', JSON.stringify(s)); subs.forEach(f => f(k, v)); },
+    on: f => subs.push(f),
+    reset() { localStorage.removeItem('tarlai.settings'); s = { ...DEFAULTS }; },
+  };
+})();
+
+// ------------------------------------------------------------------ sessions (missions)
+// session = { id, name, start, end, dist, planned, photoEvery, status, day, photos:[...] }
+// photo   = { id, n, t, d, x, y, row, soil, pan, note, img+crop (demo) or src (real rover),
+//             score, green, yellow, brown, cls }
+const Sessions = (() => {
+  let list = JSON.parse(localStorage.getItem('tarlai.sessions') || 'null');
+  const subs = [];
+  function save() { localStorage.setItem('tarlai.sessions', JSON.stringify(list)); subs.forEach(f => f()); }
+
+  // Four earlier missions, made with the same rules as a live demo mission.
+  function seed() {
+    const now = new Date();
+    const at = (daysAgo, h, m) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d.getTime(); };
+    const defs = [
+      { name: 'First test', start: at(8, 16, 12), until: .38, every: 3, day: 4 },
+      { name: 'Greenhouse trays', start: at(6, 10, 30), until: 1, every: 3, day: 3 },
+      { name: 'Pepper bed', start: at(4, 15, 5), until: 1, every: 3, day: 2 },
+      { name: 'Tomato rows', start: at(2, 13, 48), until: 1, every: 3, day: 1 },
+    ];
+    return defs.map((d, i) => makeSession(d.name, d.start, d.until, d.every, d.day, 101 + i));
+  }
+  function makeSession(name, start, until, every, day, seedN) {
+    const s = { id: 's' + seedN, name, start, end: 0, dist: 0, planned: FIELD.length, photoEvery: every,
+      status: until >= 1 ? 'done' : 'stopped', day, photos: [] };
+    const speed = 0.3, stopS = 6;   // m/s and seconds per stop, like the real rover
+    const stops = Math.floor(FIELD.length * until / every);
+    for (let k = 1; k <= stops; k++) {
+      const d = k * every, p = FIELD.at(d);
+      const st = stockFor(d, seedN);
+      s.photos.push({ id: s.id + 'p' + k, n: k, t: start + (d / speed + k * stopS) * 1000, d, x: p.x, y: p.y, row: p.row,
+        soil: soilAt(p.x, p.y, day), pan: Math.round(-60 + rng(k * 31 + seedN)() * 20), note: '', ...st });
+    }
+    s.dist = FIELD.length * until;
+    s.end = start + (s.dist / speed + stops * stopS) * 1000;
+    return s;
+  }
+  if (!list) { list = seed(); save(); }
+
+  return {
+    all: () => list.slice().sort((a, b) => b.start - a.start),
+    get: id => list.find(s => s.id === id),
+    latest: () => list.slice().sort((a, b) => b.start - a.start)[0],
+    add(s) { list.push(s); save(); },
+    update(s) { const i = list.findIndex(x => x.id === s.id); if (i >= 0) list[i] = s; else list.push(s); save(); },
+    remove(id) { list = list.filter(s => s.id !== id); save(); },
+    removePhoto(sid, pid) { const s = this.get(sid); if (s) { s.photos = s.photos.filter(p => p.id !== pid); save(); } },
+    save,
+    on: f => subs.push(f),
+    reset() { list = seed(); save(); },
+    makeSession,
+    allPhotos() { return list.flatMap(s => s.photos.map(p => ({ ...p, sid: s.id, sname: s.name }))); },
+  };
+})();
+
+// Fill in score / colour split for every photo of a session (needs the pictures loaded).
+async function analyseSession(s) {
+  for (const p of s.photos) {
+    await Photos.prepare(p);
+    const r = Photos.result(p);
+    if (r) Object.assign(p, { score: r.score, green: r.green, yellow: r.yellow, brown: r.brown, cls: r.cls });
+  }
+  return s;
+}
+
+function sessionStats(s) {
+  const ph = s.photos.filter(p => p.score != null);
+  const ok = ph.filter(p => p.cls === 'ok').length, mid = ph.filter(p => p.cls === 'mid').length, bad = ph.filter(p => p.cls === 'bad').length;
+  const avg = ph.length ? Math.round(ph.reduce((a, p) => a + p.score, 0) / ph.length) : null;
+  const soils = s.photos.map(p => p.soil).filter(v => v != null);
+  const soilAvg = soils.length ? Math.round(soils.reduce((a, b) => a + b, 0) / soils.length) : null;
+  const driest = s.photos.filter(p => p.soil != null).sort((a, b) => a.soil - b.soil)[0];
+  return { n: s.photos.length, ok, mid, bad, avg, soilAvg, driest };
+}
+
+// Plain-words remark for a photo, from its neighbours and the row's soil.
+function insight(s, p) {
+  const out = [];
+  const near = s.photos.filter(q => q !== p && q.row === p.row && Math.abs(q.d - p.d) <= 7 && q.score != null);
+  if (near.length && p.score != null) {
+    const avg = near.reduce((a, q) => a + q.score, 0) / near.length;
+    if (p.score < avg - 10) out.push(p.yellow >= p.brown ? 'More yellow than the plants around it.' : 'More brown than the plants around it.');
+    else if (p.score > avg + 10) out.push('Healthier than the plants around it.');
+  }
+  const row = s.photos.filter(q => q.row === p.row && q.soil != null);
+  if (row.length > 1 && p.soil != null) {
+    const ra = Math.round(row.reduce((a, q) => a + q.soil, 0) / row.length);
+    if (p.soil < ra - 5) out.push(['Soil here is drier than the row average ({v}).', { v: ra }]);
+    else if (p.soil > ra + 5) out.push(['Soil here is wetter than the row average ({v}).', { v: ra }]);
+  }
+  if (p.cls === 'mid' || p.cls === 'bad') out.push(p.soil != null && p.soil < 30 ? 'Check again after watering.' : 'Have a closer look at this plant.');
+  return out;
+}
+
+// Earlier photos of the same spot (same place on the route, other missions).
+function sameSpot(p, sid) {
+  return Sessions.all().filter(s => s.id !== sid).flatMap(s => s.photos.filter(q => Math.abs(q.d - p.d) < 0.6).map(q => ({ ...q, sid: s.id, start: s.start })))
+    .sort((a, b) => a.t - b.t);
+}
