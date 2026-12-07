@@ -80,12 +80,14 @@ function soilAt(x, y, day = 0) {
 const STOCK = { trays: 'assets/photos/trays.jpg', corn: 'assets/photos/corn.jpg', hills: 'assets/photos/hills.jpg',
   pots: 'assets/photos/pots.jpg', rows: 'assets/photos/rows.jpg' };
 function stockFor(d, sessionSeed) {
-  const r = rng(Math.round(d * 10) * 7919 + 13);
-  const p = r();
+  const r = rng(Math.round(d * 10) * 7919 + 13);        // same spot -> same plant ...
+  const v = rng(Math.round(d * 10) * 104729 + sessionSeed * 7907);   // ... that changes a bit per visit
+  let p = r();
+  if (v() < 0.3) p = v();                               // sometimes the plant looks quite different this time
   const img = p < .38 ? 'trays' : p < .74 ? 'corn' : p < .87 ? 'hills' : p < .94 ? 'pots' : 'rows';
-  const w = 0.42 + r() * 0.22, h = w * 0.75 * 1.5;   // 4:3 window of a 3:2 picture
-  const j = rng(sessionSeed)() * 0.06 - 0.03;          // a little different every visit
-  return { img, crop: { x: clamp(r() * (1 - w) + j, 0, 1 - w), y: clamp(r() * (1 - h) + j, 0, 1 - h), w, h } };
+  const w = 0.42 + r() * 0.22, h = w * 0.75 * 1.5;      // 4:3 window of a 3:2 picture
+  const jx = (v() - .5) * 0.24, jy = (v() - .5) * 0.24;
+  return { img, crop: { x: clamp(r() * (1 - w) + jx, 0, 1 - w), y: clamp(r() * (1 - h) + jy, 0, 1 - h), w, h } };
 }
 
 // ------------------------------------------------------------------ images + analysis cache
@@ -159,8 +161,8 @@ const Sessions = (() => {
     const at = (daysAgo, h, m) => { const d = new Date(now); d.setDate(d.getDate() - daysAgo); d.setHours(h, m, 0, 0); return d.getTime(); };
     const defs = [
       { name: 'First test', start: at(8, 16, 12), until: .38, every: 3, day: 4 },
-      { name: 'Greenhouse trays', start: at(6, 10, 30), until: 1, every: 3, day: 3 },
-      { name: 'Pepper bed', start: at(4, 15, 5), until: 1, every: 3, day: 2 },
+      { name: 'Greenhouse trays', start: at(6, 10, 30), until: 1, every: 4, day: 3 },
+      { name: 'Pepper bed', start: at(4, 15, 5), until: 1, every: 2.5, day: 2 },
       { name: 'Tomato rows', start: at(2, 13, 48), until: 1, every: 3, day: 1 },
     ];
     return defs.map((d, i) => makeSession(d.name, d.start, d.until, d.every, d.day, 101 + i));
