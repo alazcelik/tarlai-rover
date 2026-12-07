@@ -77,15 +77,120 @@ function soilAt(x, y, day = 0) {
 // ------------------------------------------------------------------ demo photos
 // The demo rover has no camera, so its "photos" are parts of a few stock pictures.
 // Each stop along the route always shows the same plant (so "same spot, earlier" makes sense).
-const STOCK_MODE = {};   // img name -> 'leaf' for close-up leaf pictures (default 'field')
-const STOCK = { trays: 'assets/photos/trays.jpg', corn: 'assets/photos/corn.jpg', hills: 'assets/photos/hills.jpg',
-  pots: 'assets/photos/pots.jpg', rows: 'assets/photos/rows.jpg' };
+const STOCK_MODE = {   // img name -> 'leaf' for close-up leaf pictures (default 'field')
+  leaf_tomato_healthy_1: 'leaf',
+  leaf_tomato_healthy_2: 'leaf',
+  leaf_tomato_early_blight: 'leaf',
+  leaf_tomato_late_blight: 'leaf',
+  leaf_tomato_septoria: 'leaf',
+  leaf_tomato_yellow_curl: 'leaf',
+  leaf_pepper_healthy_1: 'leaf',
+  leaf_pepper_healthy_2: 'leaf',
+  leaf_pepper_bacterial_spot: 'leaf',
+  leaf_potato_healthy: 'leaf',
+  leaf_potato_early_blight: 'leaf',
+  leaf_corn_healthy: 'leaf',
+  leaf_corn_common_rust: 'leaf',
+  leaf_corn_blight: 'leaf',
+};
+const STOCK = {
+  trays: 'assets/photos/trays.jpg',
+  corn: 'assets/photos/corn.jpg',
+  hills: 'assets/photos/hills.jpg',
+  pots: 'assets/photos/pots.jpg',
+  rows: 'assets/photos/rows.jpg',
+  leaf_tomato_healthy_1: 'assets/photos/leaf_tomato_healthy_1.jpg',
+  leaf_tomato_healthy_2: 'assets/photos/leaf_tomato_healthy_2.jpg',
+  leaf_tomato_early_blight: 'assets/photos/leaf_tomato_early_blight.jpg',
+  leaf_tomato_late_blight: 'assets/photos/leaf_tomato_late_blight.jpg',
+  leaf_tomato_septoria: 'assets/photos/leaf_tomato_septoria.jpg',
+  leaf_tomato_yellow_curl: 'assets/photos/leaf_tomato_yellow_curl.jpg',
+  leaf_pepper_healthy_1: 'assets/photos/leaf_pepper_healthy_1.jpg',
+  leaf_pepper_healthy_2: 'assets/photos/leaf_pepper_healthy_2.jpg',
+  leaf_pepper_bacterial_spot: 'assets/photos/leaf_pepper_bacterial_spot.jpg',
+  leaf_potato_healthy: 'assets/photos/leaf_potato_healthy.jpg',
+  leaf_potato_early_blight: 'assets/photos/leaf_potato_early_blight.jpg',
+  leaf_corn_healthy: 'assets/photos/leaf_corn_healthy.jpg',
+  leaf_corn_common_rust: 'assets/photos/leaf_corn_common_rust.jpg',
+  leaf_corn_blight: 'assets/photos/leaf_corn_blight.jpg',
+};
+const DEMO_CROPS = [
+  { ok: ['leaf_tomato_healthy_1', 'leaf_tomato_healthy_2'],
+    bad: ['leaf_tomato_early_blight', 'leaf_tomato_late_blight', 'leaf_tomato_septoria', 'leaf_tomato_yellow_curl'] },
+  { ok: ['leaf_pepper_healthy_1', 'leaf_pepper_healthy_2'],
+    bad: ['leaf_pepper_bacterial_spot'] },
+  { ok: ['leaf_potato_healthy'],
+    bad: ['leaf_potato_early_blight'] },
+  { ok: ['leaf_corn_healthy'],
+    bad: ['leaf_corn_common_rust', 'leaf_corn_blight'] },
+];
 function stockFor(d, sessionSeed) {
   const r = rng(Math.round(d * 10) * 7919 + 13);        // same spot -> same plant ...
   const v = rng(Math.round(d * 10) * 104729 + sessionSeed * 7907);   // ... that changes a bit per visit
-  let p = r();
-  if (v() < 0.3) p = v();                               // sometimes the plant looks quite different this time
-  const img = p < .38 ? 'trays' : p < .74 ? 'corn' : p < .87 ? 'hills' : p < .94 ? 'pots' : 'rows';
+  const pick = (arr, u) => arr[Math.min(arr.length - 1, Math.floor(u * arr.length))];
+  const row = FIELD.at(d).row;
+  let img;
+
+  if (sessionSeed === 104) {
+    // Tomato rows: mostly healthy, with a disease cluster in rows 3–4.
+    const bad = ['leaf_tomato_early_blight', 'leaf_tomato_late_blight', 'leaf_tomato_septoria', 'leaf_tomato_yellow_curl'];
+    const ok = ['leaf_tomato_healthy_1', 'leaf_tomato_healthy_2'];
+    const idx = Math.max(0, Math.round(d / 3) - 1);
+    if ((row === 3 || row === 4) && d >= 30 && d <= 45) {
+      img = bad[(idx - 9 + bad.length) % bad.length];
+    } else {
+      img = ok[(idx + (r() < 0.5 ? 0 : 1)) % ok.length];
+    }
+  } else if (sessionSeed === 103) {
+    // Pepper bed: mostly healthy pepper leaves plus a bacterial spot patch.
+    const ok = ['leaf_pepper_healthy_1', 'leaf_pepper_healthy_2'];
+    const idx = Math.max(0, Math.round(d / 2.5) - 1);
+    if ((row === 3 || row === 4) && d >= 30 && d <= 42.5) {
+      img = 'leaf_pepper_bacterial_spot';
+    } else {
+      img = ok[(idx + (v() < 0.5 ? 0 : 1)) % ok.length];
+    }
+  } else if (sessionSeed === 102) {
+    // Greenhouse trays: mostly healthy mix of tomato, pepper, and potato leaves with 2–3 diseased leaves.
+    const ok = ['leaf_tomato_healthy_1', 'leaf_tomato_healthy_2', 'leaf_pepper_healthy_1', 'leaf_pepper_healthy_2', 'leaf_potato_healthy'];
+    const idx = Math.max(0, Math.round(d / 4) - 1);
+    if (idx === 3) img = 'leaf_potato_early_blight';
+    else if (idx === 7) img = 'leaf_tomato_early_blight';
+    else if (idx === 13) img = 'leaf_pepper_bacterial_spot';
+    else {
+      const hIdx = idx - (idx > 3 ? 1 : 0) - (idx > 7 ? 1 : 0);
+      img = ok[hIdx % ok.length];
+    }
+  } else if (sessionSeed === 101) {
+    // First test: corn + tomato leaves.
+    const seq = [
+      'leaf_corn_healthy', 'leaf_corn_common_rust', 'leaf_tomato_healthy_1',
+      'leaf_corn_blight', 'leaf_corn_healthy', 'leaf_tomato_healthy_1', 'leaf_corn_common_rust',
+    ];
+    const idx = Math.max(0, Math.round(d / 3) - 1);
+    img = seq[idx % seq.length];
+  } else {
+    // Live demo missions: ~65% healthy, ~35% diseased across Tomato, Pepper, Potato, Corn.
+    let p = r();
+    if (v() < 0.3) p = v();                             // sometimes the plant looks quite different this time
+    const crop = pick(DEMO_CROPS, r());
+    img = p < 0.65 ? pick(crop.ok, v()) : pick(crop.bad, v());
+  }
+
+  if (STOCK_MODE[img] === 'leaf') {
+    const w = 0.84 + r() * 0.10, h = w;
+    const jx = (v() - 0.5) * 0.6 * (1 - w), jy = (v() - 0.5) * 0.6 * (1 - h);
+    return {
+      img,
+      crop: {
+        x: clamp((1 - w) / 2 + jx, 0, 1 - w),
+        y: clamp((1 - h) / 2 + jy, 0, 1 - h),
+        w,
+        h,
+      },
+    };
+  }
+
   const w = 0.42 + r() * 0.22, h = w * 0.75 * 1.5;      // 4:3 window of a 3:2 picture
   const jx = (v() - .5) * 0.24, jy = (v() - .5) * 0.24;
   return { img, crop: { x: clamp(r() * (1 - w) + jx, 0, 1 - w), y: clamp(r() * (1 - h) + jy, 0, 1 - h), w, h } };
@@ -131,7 +236,12 @@ const Photos = (() => {
   function thumb(p) { return thumbs[key(p)] || ''; }
   async function big(p, colour) {
     const im = await Images.load(srcOf(p));
-    if (colour) return Leaf.colourMap(im, p.crop, results[key(p)] || Leaf.analyse(im, p.crop, modeOf(p)), 1200).toDataURL('image/jpeg', .85);
+    if (colour) {
+      const r = results[key(p)];
+      let seg = r && r.seg;
+      if (!r && typeof Segment !== 'undefined') { try { seg = await Segment.run(im, p.crop); } catch (e) { console.warn('Segment', e); } }
+      return Leaf.colourMap(im, p.crop, r || Leaf.analyse(im, p.crop, modeOf(p), seg), 1200).toDataURL('image/jpeg', .85);
+    }
     return Leaf.draw(im, p.crop, 1200, Math.round(1200 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .88);
   }
   function result(p) { return results[key(p)]; }
@@ -140,7 +250,24 @@ const Photos = (() => {
     const im = await Images.load(srcOf(p)); const r = results[key(p)];
     return typeof Segment !== 'undefined' && r && r.seg ? Segment.cutout(im, p.crop, r.seg, w) : null;
   }
-  return { prepare, thumb, big, result, cutout };
+  function clearCache() {
+    for (const k of Object.keys(thumbs)) delete thumbs[k];
+    for (const k of Object.keys(results)) delete results[k];
+    if (typeof Sessions !== 'undefined') {
+      for (const s of Sessions.all()) {
+        for (const p of s.photos || []) {
+          delete p.score;
+          delete p.green;
+          delete p.yellow;
+          delete p.brown;
+          delete p.cls;
+          delete p.ai;
+        }
+      }
+      Sessions.save();
+    }
+  }
+  return { prepare, thumb, big, result, cutout, clearCache };
 })();
 
 // ------------------------------------------------------------------ settings
@@ -149,7 +276,7 @@ const Settings = (() => {
     theme: 'system', lang: 'tr', photoEvery: 3, soilEvery: 'stop', returnAt: 25,
     notifyBad: true, notifyDone: true, roverName: 'Tarlabot V2',
     mode: 'demo', address: '192.168.4.1:8000', demoSpeed: 4, demoOffline: false,
-    soilCalibrated: Date.now() - 3 * 864e5,
+    soilCalibrated: Date.now() - 3 * 864e5, aiModel: 'default',
   };
   let s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem('tarlai.settings') || '{}') };
   if (s.roverName === 'Field rover') s.roverName = DEFAULTS.roverName;   // old default name
@@ -168,6 +295,7 @@ const Settings = (() => {
 // photo   = { id, n, t, d, x, y, row, soil, pan, note, img+crop (demo) or src (real rover),
 //             score, green, yellow, brown, cls }
 const Sessions = (() => {
+  const SEED_VERSION = 2;
   let list = JSON.parse(localStorage.getItem('tarlai.sessions') || 'null');
   const subs = [];
   function save() { localStorage.setItem('tarlai.sessions', JSON.stringify(list)); subs.forEach(f => f()); }
@@ -199,7 +327,14 @@ const Sessions = (() => {
     s.end = start + (s.dist / speed + stops * stopS) * 1000;
     return s;
   }
-  if (!list) { list = seed(); save(); }
+  const isV1Seeds = arr => Array.isArray(arr) && arr.length > 0
+    && !arr.some(s => (s.photos || []).some(p => p && p.src))
+    && arr.some(s => (s.photos || []).some(p => p && (p.img === 'trays' || p.img === 'hills' || p.img === 'pots')));
+  if (!list || (localStorage.getItem('tarlai.seedVersion') !== String(SEED_VERSION) && isV1Seeds(list))) {
+    list = seed();
+    localStorage.setItem('tarlai.seedVersion', String(SEED_VERSION));
+    save();
+  }
 
   return {
     all: () => list.slice().sort((a, b) => b.start - a.start),
@@ -211,7 +346,7 @@ const Sessions = (() => {
     removePhoto(sid, pid) { const s = this.get(sid); if (s) { s.photos = s.photos.filter(p => p.id !== pid); save(); } },
     save,
     on: f => subs.push(f),
-    reset() { list = seed(); save(); },
+    reset() { list = seed(); localStorage.setItem('tarlai.seedVersion', String(SEED_VERSION)); save(); },
     makeSession,
     allPhotos() { return list.flatMap(s => s.photos.map(p => ({ ...p, sid: s.id, sname: s.name }))); },
   };
