@@ -95,12 +95,13 @@ html[data-theme=dark] .studio .toast{background:#2C3A31}
 .studio .v-sessions .grow{flex:1}
 
 /* map */
-.studio .v-sessions .mapp{flex:1 1 300px;position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column}
+.studio .v-sessions .mapp{flex:1 1 300px;position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column;background:#EDE9DD}
+html[data-theme=dark] .studio .v-sessions .mapp{background:#111913}
 .studio .v-sessions .mapp .mtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0;gap:10px;position:relative;z-index:1}
 .studio .v-sessions .mapp .lg{display:flex;gap:6px;flex-wrap:wrap}
 .studio .v-sessions .mapp .lg span{background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:5px 9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--ink2)}
 .studio .v-sessions .mapp .lg .grad{width:46px;height:8px;border-radius:4px;display:inline-block}
-.studio .v-sessions .mapp .mbox{flex:1;min-height:0;padding:8px 16px 12px;position:relative}
+.studio .v-sessions .mapp .mbox{flex:1;min-height:0;padding:4px 8px 8px;position:relative}
 .studio .v-sessions .mapp .mbox svg{display:block}
 .studio .v-sessions .mapp .pin{cursor:pointer}
 .studio .v-sessions .mapp .nomap{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--mute);font-weight:600;font-size:14px}
@@ -108,7 +109,7 @@ html[data-theme=dark] .studio .toast{background:#2C3A31}
 html[data-theme=dark] .studio .v-sessions .mapp .lg span{background:rgba(23,32,26,.92);color:var(--ink2);border-color:var(--line)}
 
 /* table */
-.studio .v-sessions .tablep{padding:6px 8px 6px;flex:0 0 auto;max-height:clamp(190px,26vh,300px);overflow:auto}
+.studio .v-sessions .tablep{padding:0 8px 6px;flex:0 0 auto;max-height:clamp(190px,26vh,300px);overflow:auto}
 .studio .v-sessions table{width:100%;border-collapse:collapse;font-size:13px}
 .studio .v-sessions th{text-align:left;font-size:11.5px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;padding:10px 12px 8px;position:sticky;top:0;background:var(--card);z-index:1}
 .studio .v-sessions td{padding:7px 12px;border-top:1px solid var(--line);font-weight:600;color:var(--ink2);white-space:nowrap}
@@ -125,7 +126,7 @@ html[data-theme=dark] .studio .v-sessions tr.sel td{background:#2A2513}
 .studio .v-sessions .detail{padding:18px;display:flex;flex-direction:column;gap:14px;min-height:0;overflow-y:auto}
 .studio .v-sessions .dh{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .studio .v-sessions .dh b{font-size:17px;font-weight:800;white-space:nowrap}
-.studio .v-sessions .imgs{position:relative;aspect-ratio:4/3;max-height:340px;min-height:200px;border-radius:16px;overflow:hidden;background:var(--line);flex:0 0 auto;user-select:none}
+.studio .v-sessions .imgs{position:relative;height:clamp(200px,30vh,340px);border-radius:16px;overflow:hidden;background:var(--line);flex:0 0 auto;user-select:none}
 .studio .v-sessions .imgs img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
 .studio .v-sessions .imgs .over{clip-path:inset(0 0 0 50%)}
 .studio .v-sessions .imgs.cmp{cursor:ew-resize}

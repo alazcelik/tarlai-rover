@@ -42,9 +42,12 @@ class DemoRover extends Emitter {
     const m = st.mission;
     if (m && st.connected) this.step(m, dt);
     // Camera head eases toward where it should look.
-    const look = m && m.stopLeft > 0 ? { pan: m.stopPan, tilt: -24 } : { pan: 0, tilt: -8 };
-    st.pan += (look.pan - st.pan) * Math.min(1, dt * 1.5);
-    st.tilt += (look.tilt - st.tilt) * Math.min(1, dt * 1.5);
+    // (When no mission is driving, the head stays wherever the user dragged it.)
+    const look = m && m.stopLeft > 0 ? { pan: m.stopPan, tilt: -24 } : m && m.state === 'running' ? { pan: 0, tilt: -8 } : null;
+    if (look) {
+      st.pan += (look.pan - st.pan) * Math.min(1, dt * 1.5);
+      st.tilt += (look.tilt - st.tilt) * Math.min(1, dt * 1.5);
+    }
     this.emit('status', st);
   }
 
