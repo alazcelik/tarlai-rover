@@ -90,6 +90,7 @@
 
         <div class="cta"><button class="btn primary" data-act="main"></button></div>
         <div class="lastbox"></div>
+        ${moreHtml()}
       </div>`;
 
     // One click listener for the whole screen (event delegation).
@@ -100,10 +101,17 @@
       if (act === 'settings') App.go('settings');
       else if (act === 'soil') readSoil();
       else if (act === 'main') missionActive(roverState()) ? App.go('monitor') : openStartSheet();
-      else if (act === 'last') App.go('field', { sid: b.dataset.sid });
+      else if (act === 'last' || act === 'field') App.go('field', b.dataset.sid ? { sid: b.dataset.sid, pid: b.dataset.pid } : {});
+      else if (act === 'photo') App.go('photo', { sid: b.dataset.sid, pid: b.dataset.pid });
+      else if (act === 'photos') App.go('photos', b.dataset.sid ? { sid: b.dataset.sid } : {});
+    });
+    // The map card is a <div role=button> (a real <button> can't hold the map's own elements): Enter opens it too.
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && e.target.matches('[role=button][data-act]')) e.target.click();
     });
 
     renderLast();
+    renderMore();
     const st = roverState();
     if (st) update(st);
   }
@@ -149,7 +157,9 @@
         ? `<span class="i f">videocam</span>${esc(t('Watch mission'))}`
         : `<span class="i f">play_arrow</span>${esc(t('Start mission'))}`;
       renderLast();     // the "running" tag on the card follows the mission
+      renderMore();
     }
+    updateMore(st);
   }
   // Only touch the page when the text really changed (cheaper, and keeps text selection calm).
   function setText(n, v) { if (n && n.textContent !== v) n.textContent = v; }
@@ -220,7 +230,7 @@
       </button>`;
   }
   // A new photo or a new mission changes the card. Subscribed once, works only while home is showing.
-  Sessions.on(() => { if (root && root.isConnected) renderLast(); });
+  Sessions.on(() => { if (root && root.isConnected) { renderLast(); renderMore(); } });
 
   // ---------------------------------------------------------------- start mission sheet
   function defaultName() {
@@ -297,6 +307,6 @@
     landscape: false,
     render,
     update,
-    leave() { root = null; },
+    leave() { if (gmap) { try { gmap.destroy(); } catch (e) {} } gmap = null; mapSid = null; root = null; },
   });
 })();
