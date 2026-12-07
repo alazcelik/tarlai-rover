@@ -14,13 +14,15 @@ What it does, step by step:
   3. Every text like 'assets/photos/corn.jpg' anywhere in the HTML/JS is replaced by the data URL
      of that picture. That covers <img src="assets/..."> and paths written in the JavaScript.
   4. Pictures that are NOT written out in full anywhere (for example a path the JavaScript glues
-     together from pieces) go into window.ASSET_DATA, and window.assetUrl(path) looks them up.
+     together from pieces), plus demo videos, ONNX Runtime WASM, and AI models/metadata,
+     go into window.ASSET_DATA, and window.assetUrl(path) looks them up.
 
 Usage:
   python3 bundle.py <input.html> <output.html>
 Only the Python standard library is used, so it runs anywhere Python 3 runs.
 """
 import base64
+import json
 import mimetypes
 import os
 import re
@@ -31,8 +33,13 @@ MIME = {
     ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif",
     ".webp": "image/webp", ".svg": "image/svg+xml", ".ico": "image/x-icon",
     ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf",
+    ".wasm": "application/wasm", ".onnx": "application/octet-stream", ".json": "application/json",
+    ".mp4": "video/mp4", ".webm": "video/webm",
 }
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg")
+VIDEO_EXT = (".mp4", ".webm")
+WASM_EXT = (".wasm",)
+MODEL_EXT = (".onnx", ".json")
 
 warnings = []
 
@@ -153,24 +160,38 @@ def bundle(html_path, out_path):
     asset_re = re.compile(r"(?<![\w/.-])(\./)?(assets/[\w./-]+?\.(?:png|jpe?g|gif|webp|svg))", re.I)
     html = asset_re.sub(do_asset, html)
 
-    # 4. Pictures in assets/ that were never written out in full: keep them in a lookup table,
-    #    so code that builds a path from pieces can still call assetUrl('assets/photos/' + name + '.jpg').
+    # 4. Assets that were never written out in full (unused images in assets/, plus demo videos,
+    #    ONNX Runtime WASM, and AI models/metadata): keep them in a lookup table so dynamic
+    #    paths and fetch()/video calls can resolve them via window.assetUrl(path).
     extra = {}
-    assets_dir = os.path.join(root, "assets")
-    for folder, _dirs, files in os.walk(assets_dir):
-        for name in sorted(files):
-            if not name.lower().endswith(IMAGE_EXT):
-                continue
-            rel = os.path.relpath(os.path.join(folder, name), root).replace(os.sep, "/")
-            if os.path.normpath(rel) not in used:
-                extra[rel] = data_url(os.path.join(root, rel))
+
+    def collect_assets(sub_parts, exts, skip_used=False):
+        base = os.path.join(root, *sub_parts)
+        if not os.path.isdir(base):
+            return
+        for folder, _dirs, files in os.walk(base):
+            for name in sorted(files):
+                if not name.lower().endswith(exts):
+                    continue
+                full = os.path.join(folder, name)
+                norm = os.path.normpath(os.path.relpath(full, root))
+                if skip_used and norm in used:
+                    continue
+                key = norm.replace(os.sep, "/")
+                extra[key] = data_url(full)
+
+    collect_assets(("assets",), IMAGE_EXT, skip_used=True)
+    collect_assets(("assets", "video"), VIDEO_EXT)
+    collect_assets(("vendor", "ort"), WASM_EXT)
+    collect_assets(("models",), MODEL_EXT)
+
     lines = ["window.ASSET_DATA = {"]
-    lines += ['  "%s": "%s",' % (k, v) for k, v in sorted(extra.items())]
+    lines += ["  %s: %s," % (json.dumps(k), json.dumps(v)) for k, v in sorted(extra.items())]
     lines += ["};",
-              "// assetUrl(path): the picture to use for a path like 'assets/photos/corn.jpg'.",
-              "// In this one-file version pictures live inside the page; anything unknown is returned unchanged.",
-              "window.assetUrl = function (p) { return window.ASSET_DATA[String(p).replace(/^\\.\\//, '')] || p; };"]
-    shim = "<script>/* bundled pictures (added by tools/bundle.py) */\n" + "\n".join(lines) + "\n</script>\n"
+              "// assetUrl(path): the data URL for a bundled asset like 'assets/photos/corn.jpg' or 'models/leaf.onnx'.",
+              "// In this one-file version assets live inside the page; anything unknown is returned unchanged.",
+              "window.assetUrl = function (p) { return window.ASSET_DATA[String(p).replace(/^(\\.\\/)+/, '')] || p; };"]
+    shim = "<script>/* bundled assets (added by tools/bundle.py) */\n" + "\n".join(lines) + "\n</script>\n"
     # Put it first in <head> so every other script can use it.
     if re.search(r"<head[^>]*>", html, re.I):
         html = re.sub(r"(<head[^>]*>)", lambda m: m.group(1) + "\n" + shim, html, count=1, flags=re.I)

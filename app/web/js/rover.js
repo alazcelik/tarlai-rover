@@ -214,6 +214,49 @@ class RealRover extends Emitter {
     return this.state.soil;
   }
   cameraUrl() { return this.base + '/stream.mjpg'; }
+  async takePhoto() {
+    const r = await fetch(this.base + '/api/photo', { method: 'POST' });
+    const data = await r.json().catch(() => null);
+    if (!r.ok || !data || data.error) throw new Error((data && data.error) || ('HTTP ' + r.status));
+    if (!data.name) throw new Error('missing photo name');
+    const info = data.info || data;
+    const tRaw = info.taken_at ? new Date(info.taken_at).getTime() : Date.now();
+    const t = Number.isFinite(tRaw) ? tRaw : Date.now();
+    const sid = 'r' + new Date(new Date(t).toDateString()).getTime();
+    const s = Sessions.get(sid) || {
+      id: sid, name: 'From rover', start: t, end: t, dist: 0,
+      planned: 0, photoEvery: 0, status: 'done', day: 0, photos: [], noMap: true,
+    };
+    const soilObj = info.soil;
+    const soil = soilObj != null
+      ? (typeof soilObj === 'number' ? Math.round(soilObj) : soilObj.percent != null ? Math.round(soilObj.percent) : null)
+      : null;
+    const pan = info.servos_us && info.servos_us.pan != null
+      ? Math.round((info.servos_us.pan - 1500) * 0.09)
+      : (this.state.pan != null ? Math.round(this.state.pan) : null);
+    const photo = {
+      id: sid + 'p' + data.name, name: data.name, n: s.photos.length + 1, t,
+      d: 0, x: null, y: null, row: null, soil, pan, note: '',
+      src: this.base + '/api/photos/' + encodeURIComponent(data.name),
+    };
+    s.photos.push(photo);
+    s.start = Math.min(s.start || t, t);
+    s.end = Math.max(s.end || t, t);
+    try {
+      await Photos.prepare(photo);
+      const res = Photos.result(photo);
+      if (res) {
+        Object.assign(photo, { score: res.score, green: res.green, yellow: res.yellow, brown: res.brown, cls: res.cls });
+        if (res.ai) {
+          photo.ai = res.ai;
+          if (typeof AI !== 'undefined' && AI.combine) photo.cls = AI.combine(photo.cls, res.ai);
+        }
+      }
+    } catch (e) { console.warn('Photo prepare failed:', e); }
+    Sessions.update(s);
+    this.emit('photo', { session: s, photo });
+    return { session: s, photo };
+  }
   // Photos on the rover -> one session per day ("From rover · <date>").
   async fetchPhotos() {
     const list = await fetch(this.base + '/api/photos').then(r => r.json());

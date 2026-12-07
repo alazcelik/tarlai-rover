@@ -2,7 +2,11 @@
 // The camera picture fills the screen; status chips, a mini map, the mission card and the buttons float on top.
 // Everything is filled in from Rover.state in update() (~5x per second) - render() only builds the skeleton.
 (() => {
-  let root = null, offs = [], toastTimer = 0, lastMapAt = 0, mapSid = null, ctrlKey = '', drag = null, lookAt = 0;
+  let root = null, offs = [], toastTimer = 0, flashTimer = 0, lastMapAt = 0, mapSid = null, ctrlKey = '', drag = null, lookAt = 0;
+  let retryTimer = 0, retryCount = 0, streamOk = false, streamSeq = 0, blobUrl = null, renderToken = 0, snapping = false, prevCamera = null;
+
+  const assetUrl = p => (typeof window.assetUrl === 'function' ? window.assetUrl(p) : p);
+  const streamUrl = base => base + (base.includes('?') ? '&' : '?') + 't=' + Date.now() + '_' + (++streamSeq);
 
   // ---- small helpers -------------------------------------------------------------------------------
   // Elapsed time as 12:41 (or 1:02:41 after an hour).
@@ -33,17 +37,74 @@
   const set = (sel, html) => { const el = $(sel, root); if (el && el.innerHTML !== html) el.innerHTML = html; };
   const show = (sel, on) => { const el = $(sel, root); if (el) el.hidden = !on; };
 
+  // ---- camera stream & video helpers ---------------------------------------------------------------
+  function scheduleCamRetry(base) {
+    clearTimeout(retryTimer);
+    const delay = Math.min(5000, Math.round(1500 * Math.pow(2, retryCount)));
+    retryCount++;
+    retryTimer = setTimeout(() => reconnectCam(false, base), delay);
+  }
+  function reconnectCam(resetBackoff, base) {
+    clearTimeout(retryTimer); retryTimer = 0;
+    const img = root && $('.cam-img', root);
+    const url = base || (Rover.get() && Rover.get().cameraUrl());
+    if (!root || !img || !url) return;
+    if (resetBackoff) retryCount = 0;
+    delete img.dataset.bad;
+    img.src = streamUrl(url);
+    update(Rover.state);
+  }
+  function syncVideo(st) {
+    if (!root) return;
+    const video = $('.cam-video', root);
+    if (!video || video.dataset.bad === '1' || !video.src) return;
+    const m = st.mission;
+    const driving = !!(st.connected && st.camera && m && ((m.state === 'running' && !m.stopLeft) || m.state === 'returning'));
+    if (driving) {
+      const speed = Settings.get('demoSpeed') || 1;
+      const rate = speed <= 1 ? 1 : speed <= 4 ? 1.45 : 1.9;
+      if (video.playbackRate !== rate) video.playbackRate = rate;
+      if (video.paused) video.play().catch(() => {});
+    } else {
+      if (!video.paused) video.pause();
+    }
+  }
+  function flashShutter() {
+    const fl = root && $('.flash', root);
+    if (!fl) return;
+    fl.hidden = false;
+    fl.classList.remove('go');
+    void fl.offsetWidth;
+    fl.classList.add('go');
+    clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => { if (fl) { fl.hidden = true; fl.classList.remove('go'); } }, 280);
+  }
+
   // ---- the skeleton ---------------------------------------------------------------------------------
   function render(el) {
     root = el;
+    const myToken = ++renderToken;
+    clearTimeout(retryTimer); retryTimer = 0;
+    clearTimeout(flashTimer); flashTimer = 0;
+    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    ctrlKey = ''; mapSid = null; lastMapAt = 0; retryCount = 0; streamOk = false; snapping = false;
+    prevCamera = Rover.state.camera;
+
     const camUrl = Rover.get().cameraUrl();
     el.innerHTML = `
       <div class="feed">
-        ${camUrl ? `<img class="cam-img" alt="" src="${esc(camUrl)}">` : `<div class="cam-demo"></div>`}
+        ${camUrl
+          ? `<img class="cam-img" alt="">`
+          : `<div class="cam-fallback" hidden></div><video class="cam-video" playsinline muted loop preload="auto"></video>`}
+        <div class="flash" hidden></div>
       </div>
       <div class="shade"></div>
       <div class="drag" aria-label="${t('Drag to look around')}"></div>
-      <div class="nocam" hidden><span class="i">videocam_off</span>${t('Camera not available')}</div>
+      <div class="nocam" hidden>
+        <span class="i">videocam_off</span>
+        <span class="nc-txt">${t('Camera not available')}</span>
+        <button class="retry-cam glass" data-act="retryCam" hidden><span class="i">refresh</span>${t('Retry')}</button>
+      </div>
 
       <div class="topbar">
         <button class="round glass" data-act="back" aria-label="${t('Back')}"><span class="i">arrow_back</span></button>
@@ -73,12 +134,56 @@
         </div>
         <div class="ctrl"></div>
       </div>`;
-    ctrlKey = ''; mapSid = null; lastMapAt = 0;
 
     // One click handler for every button on the screen (buttons are rebuilt as the mission changes).
     el.addEventListener('click', onClick);
-    const img = $('.cam-img', el);
-    if (img) img.addEventListener('error', () => { img.dataset.bad = '1'; });
+
+    if (camUrl) {
+      const img = $('.cam-img', el);
+      img.onload = () => {
+        if (!root || !img.isConnected) return;
+        delete img.dataset.bad;
+        streamOk = true;
+        retryCount = 0;
+        clearTimeout(retryTimer); retryTimer = 0;
+        update(Rover.state);
+      };
+      img.onerror = () => {
+        if (!root || !img.isConnected) return;
+        img.dataset.bad = '1';
+        streamOk = false;
+        scheduleCamRetry(camUrl);
+        update(Rover.state);
+      };
+      img.src = streamUrl(camUrl);
+      offs.push(Rover.on('connection', ok => { if (ok && root) reconnectCam(true); }));
+    } else {
+      const video = $('.cam-video', el), fallback = $('.cam-fallback', el);
+      const posterUrl = assetUrl('assets/video/demo_field_poster.jpg');
+      video.muted = true;
+      video.poster = posterUrl;
+      if (fallback) fallback.style.backgroundImage = `url("${posterUrl}")`;
+      const showFallback = () => {
+        if (!root || myToken !== renderToken) return;
+        video.dataset.bad = '1';
+        video.hidden = true;
+        if (fallback) fallback.hidden = !Rover.state.camera;
+      };
+      video.onerror = showFallback;
+      const rawSrc = assetUrl('assets/video/demo_field.mp4');
+      if (rawSrc.startsWith('data:')) {
+        fetch(rawSrc).then(r => r.blob()).then(blob => {
+          const u = URL.createObjectURL(blob);
+          if (!root || myToken !== renderToken) { URL.revokeObjectURL(u); return; }
+          blobUrl = u;
+          video.src = u;
+          syncVideo(Rover.state);
+        }).catch(showFallback);
+      } else {
+        video.src = rawSrc;
+      }
+    }
+
     // Look around by dragging the picture (only when the rover is not busy driving a mission).
     const pad = $('.drag', el);
     pad.addEventListener('pointerdown', dragStart);
@@ -89,6 +194,25 @@
     offs.push(Rover.on('photo', onPhoto));
     App.android?.keepAwake(true);     // the screen must stay on while you watch the rover
     update(Rover.state);
+  }
+
+  async function snapPhoto() {
+    if (snapping || !root) return;
+    const r = Rover.get();
+    if (!r || !r.takePhoto) return;
+    snapping = true;
+    ctrlKey = '';
+    update(Rover.state);
+    try {
+      await r.takePhoto();
+      if (root && $('.cam-img', root)) reconnectCam(true);
+    } catch (e) {
+      App.toast(t("Couldn't take photo"), { icon: 'error', kind: 'bad' });
+      if (root && $('.cam-img', root)?.dataset.bad === '1') reconnectCam(true);
+    } finally {
+      snapping = false;
+      if (root) { ctrlKey = ''; update(Rover.state); }
+    }
   }
 
   function onClick(e) {
@@ -104,6 +228,8 @@
       else if (act === 'finish') { r.clearMission(); App.go('home'); }
       else if (act === 'start') App.go('home', { start: true });
       else if (act === 'photo') App.go('photo', { sid: b.dataset.sid, pid: b.dataset.pid });
+      else if (act === 'retryCam') { reconnectCam(true); return; }
+      else if (act === 'snap') { snapPhoto(); return; }
       update(Rover.state);
       return;
     }
@@ -139,14 +265,17 @@
   // ---- photo toast ---------------------------------------------------------------------------------
   async function onPhoto({ session, photo }) {
     const m = Rover.state.mission;
-    if (!root || !m || session.id !== m.sid) return;
+    if (!root || (m && session.id !== m.sid)) return;
+    flashShutter();
     await Photos.prepare(photo).catch(() => {});
     if (!root) return;
-    const what = photo.cls === 'ok' ? t('looks healthy') : photo.cls === 'bad' ? t('looks unhealthy') : t('check this plant');
+    const disease = photo.ai && typeof AI !== 'undefined' && AI.sick(photo.ai) ? AI.label(photo.ai) : '';
+    const what = disease || (photo.cls === 'ok' ? t('looks healthy') : photo.cls === 'bad' ? t('looks unhealthy') : t('check this plant'));
     const extra = (photo.soil != null ? ' · ' + t('soil {soil}', { soil: photo.soil }) : '') + ' · ' + what;
     const tb = $('.toast', root);
+    const thumb = Photos.thumb(photo) || photo.src || '';
     tb.dataset.act = 'photo'; tb.dataset.sid = session.id; tb.dataset.pid = photo.id;
-    tb.innerHTML = `<img alt="" src="${Photos.thumb(photo)}"><span class="d h-${esc(photo.cls || 'none')}"></span>`
+    tb.innerHTML = (thumb ? `<img alt="" src="${esc(thumb)}">` : '') + `<span class="d h-${esc(photo.cls || 'none')}"></span>`
       + `<b>${t('Photo {n} · leaf {s}', { n: photo.n, s: photo.score ?? '—' })}</b><span class="m">${esc(extra)}</span>`;
     tb.hidden = false;
     tb.classList.remove('in'); void tb.offsetWidth; tb.classList.add('in');   // restart the slide-in animation
@@ -162,22 +291,39 @@
     root.classList.toggle('no-mission', !m);
 
     // Camera picture
-    const img = $('.cam-img', root), demo = $('.cam-demo', root);
-    show('.nocam', !st.camera || (img && img.dataset.bad === '1'));
-    if (demo) {
-      demo.hidden = !st.camera;
+    const img = $('.cam-img', root), video = $('.cam-video', root), fallback = $('.cam-fallback', root);
+    if (!prevCamera && st.camera && img && img.dataset.bad === '1') reconnectCam(true);
+    prevCamera = st.camera;
+
+    const badImg = !!(img && img.dataset.bad === '1');
+    const noCam = !st.camera || badImg;
+    show('.nocam', noCam);
+    if (noCam) {
+      set('.nocam .nc-txt', st.camera ? t('Reconnecting camera…') : t('Camera not available'));
+      show('.nocam .retry-cam', !!(img && st.camera && badImg));
+    }
+    if (video || fallback) {
+      const videoBad = !!(video && video.dataset.bad === '1');
+      if (video) video.hidden = !st.camera || videoBad;
+      if (fallback) fallback.hidden = !st.camera || !videoBad;
+      const active = video && !video.hidden ? video : fallback;
       // Turning the head slides the picture; while driving it also sways a little, so it feels live.
-      const d = m ? m.d : 0, moving = m && m.state === 'running' && !m.stopLeft;
-      const sway = moving ? Math.sin(d * 2.2) * 1.4 : 0, bob = moving ? Math.sin(d * 5.3) * 0.6 : 0;
-      const x = -st.pan / 60 * 12 + sway, y = st.tilt / 30 * 12 + bob + 2;
-      const zoom = 1 + (d % 3) * 0.012;      // slowly grows toward the next plant, then starts again
-      demo.style.transform = `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%) scale(${zoom.toFixed(3)})`;
+      if (st.camera && active) {
+        const d = m ? m.d : 0;
+        const phase = m && m.state === 'returning' ? (m.homeLeft || 0) : d;
+        const moving = !!(st.connected && m && ((m.state === 'running' && !m.stopLeft) || m.state === 'returning'));
+        const sway = moving ? Math.sin(phase * 2.2) * 1.4 : 0, bob = moving ? Math.sin(phase * 5.3) * 0.6 : 0;
+        const x = -st.pan / 60 * 9.5 + sway, y = st.tilt / 30 * 9.5 + bob + 1;
+        const zoom = 1 + (d % 3) * 0.012;      // slowly grows toward the next plant, then starts again
+        active.style.transform = `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%) scale(${zoom.toFixed(3)})`;
+      }
+      syncVideo(st);
     }
 
     // Top bar
     show('.auto', !!m);
     if (m) {
-      set('.auto .name', esc(s ? t(s.name) : ''));
+      set('.auto .name', esc(s ? (lang() === 'tr' && I18N_TR[s.name] ? I18N_TR[s.name] : s.name) : ''));
       const end = m.state === 'done' && s && s.end ? s.end : Date.now();
       set('.auto .el', clock(end - (m.startedAt || (s && s.start) || Date.now())));
     }
@@ -201,7 +347,7 @@
     }
 
     missionCard(st, m, s);
-    buttons(m);
+    buttons(m, st);
   }
   const fmtDeg = v => { const n = Math.round(v || 0); return n < 0 ? '−' + -n : String(n); };   // real minus sign, like the mockup
 
@@ -255,27 +401,43 @@
   }
 
   // The buttons change with the mission state; only rebuild them when that state changes.
-  function buttons(m) {
-    const key = m ? m.state : 'none';
+  function buttons(m, st) {
+    const stateKey = m ? m.state : 'none';
+    const realSnap = !m && st && st.kind === 'real' && st.connected;
+    const key = stateKey + '|' + (realSnap ? '1' : '0') + '|' + (snapping ? '1' : '0');
     if (key === ctrlKey) return;
     ctrlKey = key;
-    ['running', 'paused', 'stopped', 'returning', 'done'].forEach(x => root.classList.toggle('m-' + x, x === key));
-    const b = (act, icon, label, cls = 'glass', fill = false) =>
-      `<button class="cbtn ${cls}" data-act="${act}"><span class="i${fill ? ' f' : ''}">${icon}</span>${label}</button>`;
+    ['running', 'paused', 'stopped', 'returning', 'done'].forEach(x => root.classList.toggle('m-' + x, x === stateKey));
+    const b = (act, icon, label, cls = 'glass', fill = false, dis = false) =>
+      `<button class="cbtn ${cls}" data-act="${act}"${dis ? ' disabled' : ''}><span class="i${fill ? ' f' : ''}">${icon}</span>${label}</button>`;
     let html;
-    if (key === 'none') html = b('start', 'play_arrow', t('Start mission'), 'light', true);
-    else if (key === 'running') html = b('pause', 'pause', t('Pause'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
-    else if (key === 'paused' || key === 'stopped') html = b('resume', 'play_arrow', t('Resume'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
-    else if (key === 'returning') html = `<button class="cbtn glass" disabled><span class="i">home_pin</span>${t('Coming back…')}</button>`;
+    if (stateKey === 'none') {
+      html = realSnap
+        ? b('snap', 'photo_camera', snapping ? t('Taking photo…') : t('Take photo'), 'light', false, snapping)
+          + b('start', 'play_arrow', t('Start mission'), 'glass', true)
+        : b('start', 'play_arrow', t('Start mission'), 'light', true);
+    } else if (stateKey === 'running') html = b('pause', 'pause', t('Pause'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
+    else if (stateKey === 'paused' || stateKey === 'stopped') html = b('resume', 'play_arrow', t('Resume'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
+    else if (stateKey === 'returning') html = `<button class="cbtn glass" disabled><span class="i">home_pin</span>${t('Coming back…')}</button>`;
     else html = b('field', 'map', t('See on map'), 'light') + b('finish', 'check', t('Done'));
     $('.ctrl', root).innerHTML = html;
   }
 
   function leave() {
+    renderToken++;
     offs.forEach(f => f()); offs = [];
-    clearTimeout(toastTimer);
+    clearTimeout(toastTimer); toastTimer = 0;
+    clearTimeout(flashTimer); flashTimer = 0;
+    clearTimeout(retryTimer); retryTimer = 0;
+    if (root) {
+      const img = $('.cam-img', root);
+      if (img) { img.onerror = null; img.onload = null; img.src = ''; }
+      const video = $('.cam-video', root);
+      if (video) { video.onerror = null; video.pause(); video.removeAttribute('src'); video.load(); }
+    }
+    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
     App.android?.keepAwake(false);
-    root = null; drag = null;
+    root = null; drag = null; streamOk = false; retryCount = 0; snapping = false;
   }
 
   App.screen('monitor', {

@@ -42,4 +42,9 @@ Object.assign(I18N_TR, {
   "Resume": "Sürdür",
   "See on map": "Haritada gör",
   "Done": "Tamam",
+  "Reconnecting camera…": "Kamera yeniden bağlanıyor…",
+  "Retry": "Tekrar dene",
+  "Take photo": "Fotoğraf çek",
+  "Taking photo…": "Fotoğraf çekiliyor…",
+  "Couldn't take photo": "Fotoğraf çekilemedi",
 });
