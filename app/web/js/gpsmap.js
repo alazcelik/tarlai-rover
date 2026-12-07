@@ -99,6 +99,16 @@ const GpsMap = (() => {
     const attrib = inApp ? '© OpenStreetMap contributors'
       : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 
+    // ---- view: fit the field first (Leaflet only draws layers once the map has a view) ----
+    const W = FIELD.W, H = FIELD.H;
+    const fieldBounds = L.latLngBounds(lls([[0, 0], [W, 0], [W, H], [0, H]]));
+    const pad = o.interactive ? 22 : 14;
+    // Once the user has zoomed or dragged, we stop re-fitting the view on resize.
+    let userMoved = false, fitting = false;
+    function refit(animate) { fitting = true; map.fitBounds(fieldBounds, { padding: [pad, pad], animate: !!animate }); fitting = false; }
+    map.on('dragstart zoomstart', () => { if (!fitting) userMoved = true; });
+    refit();
+
     // ---- tiles + "are we online?" ----
     // maxNativeZoom 19: OSM has no tiles closer than that; Leaflet enlarges zoom-19 tiles for us.
     const tiles = L.tileLayer(OSM, { maxNativeZoom: 19, maxZoom: 23, attribution: attrib, className: 'gm-tiles', crossOrigin: false });
@@ -126,7 +136,6 @@ const GpsMap = (() => {
     tiles.addTo(map);
 
     // ---- the drawn layers (bottom to top) ----
-    const W = FIELD.W, H = FIELD.H;
     const P = (cls, extra) => Object.assign({ className: cls, interactive: false, stroke: false, fill: true }, extra);
     // A big patch of "land" around the field: only visible when the tiles are hidden (offline).
     L.polygon(lls(roundRect(-90, -70, W + 90, H + 70, 0.1)), P('gm-land')).addTo(map);
@@ -228,13 +237,6 @@ const GpsMap = (() => {
       if (coordsEl.textContent !== txt) coordsEl.textContent = txt;
     }
 
-    // ---- view ----
-    const fieldBounds = L.latLngBounds(lls([[0, 0], [W, 0], [W, H], [0, H]]));
-    // Once the user has zoomed or dragged, we stop re-fitting the view on resize.
-    let userMoved = false, fitting = false;
-    function refit() { fitting = true; map.fitBounds(fieldBounds, { padding: [22, 22], animate: false }); fitting = false; }
-    map.on('dragstart zoomstart', () => { if (!fitting) userMoved = true; });
-    refit();
     // The map's size can change (screen rotates, card appears) - Leaflet must be told.
     let ro = null;
     if (window.ResizeObserver) {
@@ -248,7 +250,7 @@ const GpsMap = (() => {
       if (!b) return;
       if (b.dataset.z === 'in') map.zoomIn();
       else if (b.dataset.z === 'out') map.zoomOut();
-      else { userMoved = false; fitting = true; map.fitBounds(fieldBounds, { padding: [22, 22] }); fitting = false; }
+      else { userMoved = false; refit(true); }
     });
     // Leaflet must not see clicks on our buttons/chips as map clicks or drags.
     box.querySelectorAll('.gm-ctl, .gm-chip').forEach(n => { L.DomEvent.disableClickPropagation(n); L.DomEvent.disableScrollPropagation(n); });

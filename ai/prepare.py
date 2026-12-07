@@ -3,115 +3,165 @@ Step 1: turn the downloaded datasets into small, ready-to-train image arrays.
 
     python ai/prepare.py --data /path/to/downloads --out /path/to/cache
 
-Expects (from Hugging Face, see ai/README.md):
-    <data>/pv/*.parquet   PlantVillage   (geraldmc/plantvillage-full, lab photos)
-    <data>/pd/*.parquet   PlantDoc       (geraldmc/plantdoc-full, field photos)
-    <data>/extra/<class key>/*.jpg       optional: your OWN photos, one folder per class
+Expects (from Hugging Face, see ai/README.md "Data"):
+    <data>/pvzip/data.zip       PlantVillage (mohanty/PlantVillage), lab photos; we use raw/segmented/
+    <data>/pvzip/leaf-map.json  which photos show the same physical leaf (same repo, leaf_grouping/)
+    <data>/pd/*.parquet         PlantDoc (geraldmc/plantdoc-full), real field photos
+    <data>/extra/<class key>/*.jpg   optional: your OWN photos, one folder per class
 
-Writes <out>/train.npz, <out>/test_pv.npz, <out>/test_pd.npz, <out>/test_extra.npz.
-Each holds `x` (N x 256 x 256 x 3 uint8 pictures), `y` (class numbers) and `field`
-(True = real-world photo, False = PlantVillage lab photo).
+Every picture is stored with a BLACK background, because that is what the app gives the model:
+PlantVillage "segmented" photos already are; field photos get the colour mask from leafmask.py.
 
-WHY we shrink everything to 256 px now: decoding thousands of big JPEGs every epoch would take
-longer than the training itself on a 4-core CPU. 256 px leaves room for a random 224 px crop.
+Writes <out>/train.npz, test_pv.npz, test_pd.npz (and test_extra.npz if you have own photos).
+Each holds `x` (N x 256 x 256 x 3 uint8), `y` (class numbers), `field` (True = real-world photo)
+and `src` (where the photo came from, so we can find the original again).
+
+WHY we shrink everything to 256 px now: decoding thousands of JPEGs every epoch would take longer
+than the training itself on a 4-core CPU. 256 px leaves room for a random 224 px crop.
 """
 
 import argparse
 import glob
 import io
+import json
 import os
 import random
+import re
+import zipfile
+import zlib
 from multiprocessing import Pool
 
 import numpy as np
 from PIL import Image
 
 from classes import CLASSES
+from leafmask import cut_out
 
 STORE = 256
-PV_TRAIN_MAX = 750     # images per class from PlantVillage (it has up to 4000; 750 is plenty and fast)
+PV_TRAIN_MAX = 750     # photos per class from PlantVillage (it has up to 5000; 750 is plenty and fast)
 PV_TEST_MAX = 120      # held-out lab photos per class
+TEST_SHARE = 5         # 1 leaf in 5 goes to the test set
 EXTRA_TEST_EVERY = 5   # every 5th of your own photos is kept back for testing
+MIN_COVERAGE = 0.03    # field photo where the colour mask finds (almost) no leaf: skip it
 
 
-def square(img_bytes):
-    """Any photo -> 256 x 256 RGB: shrink so the short side is 256, cut out the centre."""
+def square(img_bytes, mask=False):
+    """Any photo -> 256 x 256 RGB: shrink so the short side is 256, cut out the centre.
+    mask=True: also paint the background black with the colour mask (for field photos)."""
     im = Image.open(io.BytesIO(img_bytes)).convert("RGB")
     w, h = im.size
     s = STORE / min(w, h)
     im = im.resize((max(STORE, round(w * s)), max(STORE, round(h * s))), Image.BILINEAR)
     w, h = im.size
     left, top = (w - STORE) // 2, (h - STORE) // 2
-    return np.asarray(im.crop((left, top, left + STORE, top + STORE)), dtype=np.uint8)
+    rgb = np.asarray(im.crop((left, top, left + STORE, top + STORE)), dtype=np.uint8)
+    if not mask:
+        return rgb, 1.0
+    return cut_out(rgb)
 
 
-def read_parquet_rows(folder):
-    """Yield (class_label, split, image bytes) for every row of every parquet file in a folder."""
+def _square_job(job):
+    return square(*job)
+
+
+def leaf_group(path, leaf_map):
+    """Photos of the same physical leaf must ALL be in train or ALL in test, otherwise the test is too easy.
+    'raw/segmented/X/uuid___RS_Erly.B 7758_final_masked.jpg' -> look up 'rs_erly.b 7758' in leaf-map.json."""
+    name = os.path.basename(path).split("___", 1)[-1].replace("_final_masked.jpg", "")
+    for ext in (".jpg", ".JPG", ".png", ".jpeg"):   # not os.path.splitext: "RS_Erly.B 7758" has a dot in the name
+        name = name.removesuffix(ext)
+    name = re.sub(r" copy( \d+)?$", "", name.lower())   # "R.S_HL 0599 copy 2" is the same photo as "R.S_HL 0599"
+    cls = path.split("/")[-2]
+    for entry in leaf_map.get(name, []):
+        if entry.startswith(cls + ":::"):
+            return entry
+    return cls + ":::" + name      # unknown leaf: its own group
+
+
+def is_test(group):
+    return zlib.crc32(group.encode()) % TEST_SHARE == 0     # same answer on every run and every computer
+
+
+def plantvillage(data, rnd):
+    """-> (train items, test items); item = (bytes, class number, mask?, source)."""
+    pv_class = {c["pv"]: i for i, c in enumerate(CLASSES)}
+    with open(os.path.join(data, "pvzip", "leaf-map.json")) as fh:
+        leaf_map = json.load(fh)
+    z = zipfile.ZipFile(os.path.join(data, "pvzip", "data.zip"))
+    by_class = {}
+    for path in z.namelist():
+        parts = path.split("/")
+        if len(parts) == 4 and parts[1] == "segmented" and parts[2] in pv_class and parts[3]:
+            by_class.setdefault(pv_class[parts[2]], []).append(path)
+    train, test = [], []
+    for c, paths in sorted(by_class.items()):
+        paths.sort()
+        rnd.shuffle(paths)
+        tr = [p for p in paths if not is_test(leaf_group(p, leaf_map))][:PV_TRAIN_MAX]
+        te = [p for p in paths if is_test(leaf_group(p, leaf_map))][:PV_TEST_MAX]
+        train += [(z.read(p), c, False, "pv:" + p) for p in tr]
+        test += [(z.read(p), c, False, "pv:" + p) for p in te]
+    return train, test
+
+
+def plantdoc(data):
+    """PlantDoc keeps its own official train/test split."""
     import pyarrow.parquet as pq
-    for path in sorted(glob.glob(os.path.join(folder, "*.parquet"))):
+    pd_class = {name: i for i, c in enumerate(CLASSES) for name in c["pd"]}
+    train, test = [], []
+    for path in sorted(glob.glob(os.path.join(data, "pd", "*.parquet"))):
         f = pq.ParquetFile(path)
         for g in range(f.num_row_groups):
-            t = f.read_row_group(g, columns=["image", "class_label", "split"]).to_pydict()
-            for img, label, split in zip(t["image"], t["class_label"], t["split"]):
-                yield label, split, img["bytes"]
+            t = f.read_row_group(g, columns=["image", "class_label", "split", "filename"]).to_pydict()
+            for img, label, split, fname in zip(t["image"], t["class_label"], t["split"], t["filename"]):
+                if label in pd_class:
+                    item = (img["bytes"], pd_class[label], True, f"pd:{split}/{label}/{fname}")
+                    (train if split == "train" else test).append(item)
+    return train, test
 
 
-def to_arrays(items):
-    """items = list of (bytes, class number) -> (x, y) arrays, decoded on all CPU cores."""
-    with Pool() as pool:
-        x = pool.map(square, [b for b, _ in items], chunksize=32)
-    return np.stack(x), np.array([c for _, c in items], dtype=np.int64)
-
-
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data", required=True)
-    ap.add_argument("--out", required=True)
-    args = ap.parse_args()
-    os.makedirs(args.out, exist_ok=True)
-    rnd = random.Random(42)   # fixed seed: the same photos land in train/test every time
-
-    pv_class = {c["pv"]: i for i, c in enumerate(CLASSES)}
-    pd_class = {name: i for i, c in enumerate(CLASSES) for name in c["pd"]}
-
-    # --- PlantVillage: its own leaf-grouped split, so no leaf is in both train and test
-    pv = {}
-    for label, split, b in read_parquet_rows(os.path.join(args.data, "pv")):
-        if label in pv_class:
-            pv.setdefault((pv_class[label], split), []).append(b)
-    train, test_pv = [], []
-    for (c, split), imgs in sorted(pv.items()):
-        rnd.shuffle(imgs)
-        if split == "train":
-            train += [(b, c) for b in imgs[:PV_TRAIN_MAX]]
-        else:
-            test_pv += [(b, c) for b in imgs[:PV_TEST_MAX]]
-
-    lab_count = len(train)   # everything added to `train` after this point is a real-world (field) photo
-
-    # --- PlantDoc: real field photos; keep its official test split for testing
-    test_pd = []
-    for label, split, b in read_parquet_rows(os.path.join(args.data, "pd")):
-        if label in pd_class:
-            (train if split == "train" else test_pd).append((b, pd_class[label]))
-
-    # --- your own photos (optional): <data>/extra/<key>/*.jpg
-    test_extra = []
-    keys = {c["key"]: i for i, c in enumerate(CLASSES)}
-    for key, c in keys.items():
-        files = sorted(glob.glob(os.path.join(args.data, "extra", key, "*")))
+def own_photos(data):
+    train, test = [], []
+    for c, cls in enumerate(CLASSES):
+        files = sorted(glob.glob(os.path.join(data, "extra", cls["key"], "*")))
         for n, path in enumerate(files):
             with open(path, "rb") as fh:
-                (test_extra if n % EXTRA_TEST_EVERY == 0 else train).append((fh.read(), c))
+                item = (fh.read(), c, True, "extra:" + path)
+            (test if n % EXTRA_TEST_EVERY == 0 else train).append(item)
+    return train, test
 
-    for name, items in [("train", train), ("test_pv", test_pv), ("test_pd", test_pd), ("test_extra", test_extra)]:
-        if not items:
-            continue
-        x, y = to_arrays(items)
-        field = np.arange(len(y)) >= lab_count if name == "train" else np.ones(len(y), bool) * (name != "test_pv")
-        np.savez(os.path.join(args.out, name + ".npz"), x=x, y=y, field=field)
-        print(f"{name}: {len(y)} images, per class {np.bincount(y, minlength=len(CLASSES)).tolist()}")
+
+def save(out, name, items):
+    """Decode on all CPU cores, drop field photos without a leaf, write <out>/<name>.npz."""
+    with Pool() as pool:
+        done = pool.map(_square_job, [(b, m) for b, _, m, _ in items], chunksize=16)
+    keep = [i for i, (_, cover) in enumerate(done) if cover >= MIN_COVERAGE]
+    x = np.stack([done[i][0] for i in keep])
+    y = np.array([items[i][1] for i in keep], dtype=np.int64)
+    field = np.array([items[i][2] for i in keep], dtype=bool)
+    src = np.array([items[i][3] for i in keep])
+    np.savez(os.path.join(out, name + ".npz"), x=x, y=y, field=field, src=src)
+    print(f"{name}: {len(y)} images ({len(items) - len(keep)} skipped, no leaf found), "
+          f"per class {np.bincount(y, minlength=len(CLASSES)).tolist()}", flush=True)
+
+
+def prepare(data, out):
+    os.makedirs(out, exist_ok=True)
+    rnd = random.Random(42)   # fixed seed: the same photos are picked every time
+    pv_train, pv_test = plantvillage(data, rnd)
+    pd_train, pd_test = plantdoc(data) if glob.glob(os.path.join(data, "pd", "*.parquet")) else ([], [])
+    ex_train, ex_test = own_photos(data)
+    save(out, "train", pv_train + pd_train + ex_train)
+    save(out, "test_pv", pv_test)
+    if pd_test:
+        save(out, "test_pd", pd_test)
+    if ex_test:
+        save(out, "test_extra", ex_test)
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--data", required=True, help="folder with pvzip/, pd/ and optional extra/")
+    ap.add_argument("--out", required=True, help="where to write the .npz files")
+    a = ap.parse_args()
+    prepare(a.data, a.out)

@@ -285,6 +285,8 @@
   }
 
   // All missions with their photo counts: changes when a photo or a mission is added or deleted.
+  // Tip, plants to check and the chart use finished missions: a running one has only a few photos yet.
+  const finished = () => Sessions.all().filter(x => x.status !== 'running' && x.photos.length);
   const sessionsKey = () => Sessions.all().map(s => s.id + ':' + s.photos.length).join('|');
   const scored = () => doneKey === sessionsKey();
   // Leaf scores come from the pictures, which takes a moment the first time (later it is cached).
@@ -310,7 +312,7 @@
   // ---- tip: one plain sentence about what to do next, from the newest scored mission
   function renderTip() {
     const box = $('.tipbox', root);
-    const s = Sessions.all().find(x => x.photos.length);
+    const s = finished()[0];
     if (!s || !scored()) { setHtml(box, ''); return; }
     const ss = sessionStats(s);
     let icon = 'eco', cls = 'ok', text, pid = '';
@@ -334,7 +336,7 @@
   // ---- plants that need a look, from the newest mission with photos (swipe sideways)
   function renderAttention() {
     const box = $('.attnbox', root);
-    const s = Sessions.all().find(x => x.photos.length);
+    const s = finished()[0];
     if (!s) { setHtml(box, ''); return; }
     let body;
     if (!scored()) {
@@ -359,7 +361,7 @@
   function renderHealth() {
     const box = $('.health', root);
     if (!scored()) { setHtml(box, `<div class="note"><span class="spin"></span>${esc(t('Checking leaves…'))}</div>`); return; }
-    const rows = Sessions.all().map(s => ({ s, st: sessionStats(s) })).filter(r => r.st.avg != null).slice(0, 6).reverse();
+    const rows = finished().map(s => ({ s, st: sessionStats(s) })).filter(r => r.st.avg != null).slice(0, 6).reverse();
     if (!rows.length) { setHtml(box, `<div class="note">${esc(t('Finish a mission to see how your field changes.'))}</div>`); return; }
     const last = rows[rows.length - 1].st, prev = rows.length > 1 ? rows[rows.length - 2].st : null;
     const diff = prev ? last.avg - prev.avg : null;

@@ -192,11 +192,13 @@ const AI = (() => {
     if (lang() === 'tr' && c && c.tr) return c.tr;
     return t((c && c.name) || ai.name);
   }
-  // Name for an item of ai.top (same rules, but healthy ones keep the crop: "Healthy tomato").
+  // Name for an item of ai.top, with its crop, because the same disease exists on several crops:
+  // "Tomato · Early blight", "Healthy tomato".
   function topLabel(x) {
     const c = classOf(x.key) || x;
     if (x.healthy || c.healthy) return t('Healthy {crop}', { crop: cropWord(c.crop).toLocaleLowerCase(lang() === 'tr' ? 'tr' : 'en') });
-    return lang() === 'tr' && c.tr ? c.tr : t(c.name || x.name);
+    const name = lang() === 'tr' && c.tr ? c.tr : t(c.name || x.name);
+    return c.crop ? cropWord(c.crop) + ' · ' + name : name;
   }
   function cropWord(crop) { return crop ? t(crop) : ''; }
   function cropName(ai) { return ai ? cropWord(ai.crop || (classOf(ai.key) || {}).crop) : ''; }
@@ -209,8 +211,61 @@ const AI = (() => {
   const sure = ai => !!ai && ai.key !== 'no_leaf' && ai.conf >= 0.5;
   // Did the AI find a disease it is fairly sure about? (used for the red chips and "Diseases found")
   const sick = ai => !!ai && ai.healthy === false && ai.key !== 'no_leaf' && ai.conf >= 0.5;
-  // Short text for chips: "Early blight 93%" or "Looks healthy".
+  // Short text for chips: "Early blight" or "Looks healthy".
   const chip = ai => ai ? label(ai) : '';
 
-  return Object.assign(api, { load, classify, combine, label, topLabel, cropName, advice, sure, sick, chip, MIN_LEAF });
+  // ---------------------------------------------------------------- small pieces of HTML shared by the screens
+  // Look of the result: sick (red), ok (green), unsure (grey: the AI is below 50 %), none (no leaf).
+  function kind(ai) {
+    if (!ai) return '';
+    if (ai.key === 'no_leaf') return 'none';
+    if (!sure(ai)) return 'unsure';
+    return ai.healthy ? 'ok' : 'sick';
+  }
+  const ICON = { sick: 'coronavirus', ok: 'eco', unsure: 'help', none: 'hide_image' };
+  // A rounded chip "Early blight 93%" to put next to a leaf score. Styled by .ai-chip in the screen CSS.
+  // opts.conf = false hides the percentage.
+  function chipHtml(ai, opts = {}) {
+    if (!ai) return '';
+    const k = kind(ai);
+    const name = k === 'unsure' ? t('Not sure') : label(ai);
+    const c = k !== 'none' && opts.conf !== false ? ` <b class="num">${pct(Math.round(ai.conf * 100))}</b>` : '';
+    return `<span class="ai-chip ${k}" title="${esc(t('AI guess from the photo'))}"><span class="i">${ICON[k]}</span><span class="ai-n">${esc(name)}</span>${c}</span>`;
+  }
+  // The full "Diagnosis" card (photo viewer, Studio detail). coverage = share of the photo that is leaf (0-1) or null.
+  // Styled by .ai-card in the screen CSS.
+  function cardHtml(ai, coverage) {
+    const leafLine = coverage != null
+      ? `<p class="ai-leaf"><span class="i">content_cut</span>${t('Analysed: leaf area only ({pct} of photo)', { pct: pct(Math.round(coverage * 100)) })}</p>` : '';
+    const head = `<div class="ai-head"><span class="ai-lab"><span class="i">biotech</span>${t('Diagnosis')}</span><span class="ai-tag">${t('AI')}</span></div>`;
+    if (!ai) {
+      return `<section class="ai-card off">${head}
+        <p class="ai-wait">${api.error ? t('The AI model could not start on this device. The colour check still works.') : t('The AI is looking at this photo…')}</p></section>`;
+    }
+    const k = kind(ai);
+    if (k === 'none') {
+      return `<section class="ai-card none">${head}
+        <div class="ai-main"><span class="ai-ic"><span class="i">hide_image</span></span>
+          <div><b class="ai-name">${t('No leaf found in this photo')}</b><small>${t('The AI only looks at leaves. Point the camera at the plant and try again.')}</small></div></div>
+        ${leafLine}</section>`;
+    }
+    const conf = Math.round(ai.conf * 100);
+    const crop = cropName(ai);
+    const adv = advice(ai);
+    const alts = (ai.top || []).slice(0, 3).map((x, i) => `
+      <li class="${i === 0 ? 'first' : ''}"><span class="ai-alt">${esc(topLabel(x))}</span>
+        <i class="ai-mini"><i style="width:${Math.max(2, Math.round(x.conf * 100))}%"></i></i><b class="num">${pct(Math.round(x.conf * 100))}</b></li>`).join('');
+    return `<section class="ai-card ${k}">${head}
+      <div class="ai-main"><span class="ai-ic"><span class="i">${ICON[k]}</span></span>
+        <div><b class="ai-name">${esc(k === 'unsure' ? t('Not sure') : label(ai))}</b>
+        <small>${k === 'unsure' ? t('Best guess: {name}', { name: esc(topLabel(ai)) }) : (crop ? esc(t('Crop: {crop}', { crop })) : '')}</small></div></div>
+      <div class="ai-conf"><span>${t('Confidence')}</span><i class="ai-bar"><i style="width:${conf}%"></i></i><b class="num">${pct(conf)}</b></div>
+      ${alts ? `<div class="ai-sub">${t('Other possibilities')}</div><ol class="ai-top">${alts}</ol>` : ''}
+      ${adv && k !== 'unsure' ? `<p class="ai-adv"><span class="i">tips_and_updates</span><span>${esc(adv)}</span></p>` : ''}
+      ${leafLine}
+      <p class="ai-honest"><span class="i">info</span>${t('AI guess from the photo – check the plant yourself.')}</p>
+    </section>`;
+  }
+
+  return Object.assign(api, { load, classify, combine, label, topLabel, cropName, advice, sure, sick, chip, kind, chipHtml, cardHtml, MIN_LEAF });
 })();

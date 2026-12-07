@@ -86,7 +86,7 @@ Object.assign(I18N_TR, {
   "Calibrate in Settings": "Ayarlardan ayarla",
   "No signal": "Sinyal yok",
   "Not fitted yet": "Henüz takılı değil",
-  "Fix": "Konum alındı",
+  "Fix": "Konum var",
   "{n} satellites": "{n} uydu",
   "Speed cap {v}": "Hız sınırı {v}",
   "Driving": "Sürüyor",
