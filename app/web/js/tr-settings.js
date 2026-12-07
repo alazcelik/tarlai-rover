@@ -16,6 +16,7 @@ Object.assign(I18N_TR, {
   "Not connected": "Bağlı değil",
   "Only used by the real rover": "Sadece gerçek robot kullanır",
   "Calibrated {d}": "Ayarlandı: {d}",
+  "today": "bugün",
   "Demo": "Deneme",
   "Demo speed": "Deneme hızı",
   "Simulate lost connection": "Bağlantı kopmuş gibi yap",

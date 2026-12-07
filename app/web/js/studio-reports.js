@@ -130,9 +130,9 @@
     box.innerHTML = `<div class="sr-wait"><span class="i">hourglass_top</span>${esc(t('Checking the photos…'))}</div>`;
     await analyseSession(s);          // fills score / colour split (cached after the first time)
     if (my !== token || !mainEl) return;
-    const html = reportHtml(s);
-    box.innerHTML = html;
-    printRoot().innerHTML = html;
+    box.innerHTML = reportHtml(s);
+    // A second, separate copy for printing (built again so the map's SVG ids are unique).
+    printRoot().innerHTML = reportHtml(s);
   }
 
   Studio.view('reports', {
@@ -170,7 +170,7 @@
         if (b.dataset.act === 'csv') {
           analyseSession(s).then(() => {
             // "﻿" tells Excel the file is UTF-8, so Turkish letters in notes show correctly.
-            Studio.download(fileBase(s) + '.csv', '﻿' + csvOf(s), 'text/csv;charset=utf-8');
+            Studio.download(fileBase(s) + '.csv', '﻿' + csvOf(s), 'text/csv');
             Studio.toast(t('CSV saved'));
           });
         } else if (b.dataset.act === 'print') {

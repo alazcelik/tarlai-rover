@@ -14,6 +14,11 @@
   // Human text for each stored value (through t() so it follows the language)
   const photoText = n => t('Every {n} m', { n });
   const soilText = v => v === 'other' ? t('Every other stop') : t('At every stop');
+  // Short date like "4 Dec" (the mockup's "Calibrated 4 Dec"), or "today"
+  const shortDay = ms => new Date(ms).toDateString() === new Date().toDateString() ? t('today')
+    : new Date(ms).toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
+  // The default name is a built-in English text, so translate it; a name the user typed stays as it is
+  const roverName = () => Settings.get('roverName') === 'Field rover' ? t('Field rover') : Settings.get('roverName');
   const speedText = n => n === 1 ? t('Real speed 1×') : n === 4 ? t('Fast 4×') : t('Very fast 10×');
 
   // Small HTML builders so the template below stays readable
@@ -92,8 +97,8 @@
 
       <div class="sec">${t('Rover')}</div>
       <div class="grp">
-        ${row('name', 'badge', t('Name'), esc(s.roverName))}
-        ${row('soil', 'tune', t('Soil sensor'), t('Calibrated {d}', { d: fmtDay(s.soilCalibrated) }))}
+        ${row('name', 'badge', t('Name'), esc(roverName()))}
+        ${row('soil', 'tune', t('Soil sensor'), t('Calibrated {d}', { d: shortDay(s.soilCalibrated) }))}
         <div class="row">
           <span class="ic"><span class="i">videocam</span></span>
           <span class="t">${t('Camera limits')}</span>
@@ -193,7 +198,8 @@
       case 'back': return App.back();
       case 'address': {
         const v = await App.prompt(t('Rover address'), Settings.get('address'), t('Save'));
-        if (v && v.trim() && v.trim() !== Settings.get('address')) save('address', v.trim());
+        const a = (v || '').replace(/\s+/g, '');   // an address never has spaces
+        if (a && a !== Settings.get('address')) save('address', a);
         return;
       }
       case 'photoEvery':
@@ -208,8 +214,8 @@
       case 'demoSpeed':
         return choose(t('Demo speed'), DEMO_SPEED, Settings.get('demoSpeed'), speedText, v => save('demoSpeed', v));
       case 'name': {
-        const v = await App.prompt(t('Rover name'), Settings.get('roverName'), t('Save'));
-        if (v && v.trim()) save('roverName', v.trim().slice(0, 30));
+        const v = await App.prompt(t('Rover name'), roverName(), t('Save'));
+        if (v && v.trim()) save('roverName', v.replace(/\s+/g, ' ').trim().slice(0, 30));
         return;
       }
       case 'soil': return soilSheet();

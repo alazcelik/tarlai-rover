@@ -84,7 +84,7 @@ html[data-theme=dark] .sr-desk{background:#0A100C}
 .sr-grid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px;display:block;background:var(--card2)}
 .sr-grid figcaption{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:var(--ink2);margin-top:3px}
 .sr-grid figcaption b{margin-left:auto;color:var(--ink)}
-.h-none{background:#C9C5B8}
+.sr-page .h-none{background:#C9C5B8}
 .sr-foot{margin-top:auto;display:flex;align-items:center;gap:6px;padding-top:4mm;border-top:1px solid var(--line);font-size:10.5px;font-weight:600;color:var(--mute)}
 .sr-foot .sr-sp{flex:1}
 /* base.css darkens field maps in dark mode; the paper keeps the light map colours */
@@ -118,7 +118,7 @@ html[data-theme=dark] .sr-page svg g[stroke="#C5D6AE"]{stroke:#C5D6AE}
 
 /* ---------- Settings ---------- */
 .sr-sbody{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,520px));gap:0 28px;padding:8px 28px 32px;align-content:start}
-.sr-sec{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:18px 6px 8px}
+.sr-shd{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:18px 6px 8px}
 .sr-grp{overflow:hidden}
 .sr-row{display:flex;align-items:center;gap:12px;padding:12px 16px;min-height:54px}
 .sr-row+.sr-row{border-top:1px solid var(--line)}

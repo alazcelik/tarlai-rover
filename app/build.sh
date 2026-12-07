@@ -41,11 +41,11 @@ mkdir -p "$DIST"
 echo "1/3  Copying web files to web-build/ ..."
 rm -rf "$WEB_BUILD"
 mkdir -p "$WEB_BUILD"
-# tar can copy a folder while skipping patterns (rsync isn't installed everywhere).
-( cd "$WEB" && tar cf - \
-    --exclude='test' --exclude='tests' --exclude='__tests__' \
-    --exclude='*.test.js' --exclude='*.spec.js' --exclude='*_test.*' --exclude='test_*' --exclude='test-*' \
-    --exclude='.?*' --exclude='*.map' --exclude='*~' . ) | ( cd "$WEB_BUILD" && tar xf - )
+cp -R "$WEB/." "$WEB_BUILD/"
+# Now delete what shouldn't ship: test folders, test files, hidden files (.DS_Store, .git...), editor backups.
+find "$WEB_BUILD" -depth \( -type d \( -name test -o -name tests -o -name __tests__ \) \) -exec rm -rf {} +
+find "$WEB_BUILD" -type f \( -name '*.test.js' -o -name '*.spec.js' -o -name '*_test.*' -o -name 'test_*' \
+    -o -name 'test-*' -o -name '.*' -o -name '*.map' -o -name '*~' \) -delete
 echo "     $(find "$WEB_BUILD" -type f | wc -l) files copied"
 
 # ---- 2. one-file HTML versions -------------------------------------------------------

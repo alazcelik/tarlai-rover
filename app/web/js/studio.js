@@ -162,8 +162,11 @@ const Studio = (() => {
   // The view files load after this one; start once all scripts have run.
   document.addEventListener('DOMContentLoaded', boot);
 
+  // Simple yes/no question (the browser's own box; good enough on a computer).
+  function confirm(title, text) { return Promise.resolve(window.confirm(title + (text ? '\n\n' + text : ''))); }
+
   return {
-    view, go, rerender, toast, download,
+    view, go, rerender, toast, download, confirm,
     get current() { return curName; },
     get params() { return curParams; },
   };

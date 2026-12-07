@@ -25,19 +25,19 @@
       </div>
       <div class="sr-sbody">
         <div class="sr-scol">
-          <div class="sr-sec">${esc(t('Appearance'))}</div>
+          <div class="sr-shd">${esc(t('Appearance'))}</div>
           <div class="panel sr-grp">
             <div class="sr-row"><div class="sr-t">${esc(t('Theme'))}<small>${esc(t('System follows your computer\'s setting'))}</small></div></div>
             ${seg('theme', [['system', 'brightness_auto', 'System'], ['light', 'light_mode', 'Light'], ['dark', 'dark_mode', 'Dark']])}
           </div>
 
-          <div class="sr-sec">${esc(t('Language'))}</div>
+          <div class="sr-shd">${esc(t('Language'))}</div>
           <div class="panel sr-grp">
             ${[['tr', 'TR', 'Türkçe'], ['en', 'EN', 'English']].map(([v, f, n]) => `
               <button class="sr-lang${lang() === v ? ' on' : ''}" data-set="lang" data-v="${v}"><span class="sr-flag">${f}</span><span class="sr-t">${n}</span><span class="sr-ck"><span class="i">check</span></span></button>`).join('')}
           </div>
 
-          <div class="sr-sec">${esc(t('About'))}</div>
+          <div class="sr-shd">${esc(t('About'))}</div>
           <div class="panel sr-grp">
             <div class="sr-row sr-about"><img src="assets/tarlai-mark.svg" alt=""><div class="sr-t">tarlAI Studio<small>${esc(t('Look through the rover\'s photos, compare sessions and make reports.'))}</small></div></div>
             <div class="sr-row"><div class="sr-ic"><span class="i">info</span></div><div class="sr-t">${esc(t('App version'))}</div><div class="sr-v">1.0</div></div>
@@ -47,7 +47,7 @@
         </div>
 
         <div class="sr-scol">
-          <div class="sr-sec">${esc(t('Rover connection'))}</div>
+          <div class="sr-shd">${esc(t('Rover connection'))}</div>
           <div class="panel sr-grp">
             <div class="sr-modes">
               <button class="sr-mode${mode === 'demo' ? ' on' : ''}" data-set="mode" data-v="demo"><span class="i">smart_toy</span><b>${esc(t('Demo rover'))}</b><small>${esc(t('A pretend rover with sample photos. Good for trying the app.'))}</small></button>
@@ -64,7 +64,7 @@
             <div class="sr-status">${statusHtml()}</div>
           </div>
 
-          <div class="sr-sec">${esc(t('Demo tools'))}</div>
+          <div class="sr-shd">${esc(t('Demo tools'))}</div>
           <div class="panel sr-grp">
             <div class="sr-row"><div class="sr-ic"><span class="i">restart_alt</span></div>
               <div class="sr-t">${esc(t('Reset demo data'))}<small>${esc(t('Deletes all sessions and notes, then puts back the four sample sessions.'))}</small></div>

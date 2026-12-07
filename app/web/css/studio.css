@@ -1,6 +1,6 @@
 /* tarlAI Studio (computer app). Layout from mock/desktop.html, made to fill any 1280-1920 wide window.
    Every rule starts with .studio so nothing leaks into the phone app.
-   Shared building blocks other Studio views can reuse: .st-top (title bar), .tbtn (top button),
+   Shared building blocks other Studio views can reuse: .top (title bar, use class "top"), .tbtn (top button),
    .panel (white card), .st-body (scrolling area under the title bar), .seg / .tog (segmented switches). */
 
 html,body.studio{height:100%;overflow:hidden}
@@ -36,11 +36,11 @@ html,body.studio{height:100%;overflow:hidden}
 
 /* ---------------------------------------------------------------- main area + title bar */
 .studio .main{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden}
-.studio .st-top{height:76px;flex:0 0 76px;display:flex;align-items:center;padding:0 28px;gap:14px;border-bottom:1px solid var(--line)}
-.studio .st-top h1{font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.studio .st-top .meta{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
-.studio .st-top .tt{min-width:0}
-.studio .st-top .sp{flex:1}
+.studio .top{height:76px;flex:0 0 76px;display:flex;align-items:center;padding:0 28px;gap:14px;border-bottom:1px solid var(--line)}
+.studio .top h1{font-size:24px;font-weight:800;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.studio .top .meta{font-size:13px;color:var(--mute);font-weight:600;white-space:nowrap}
+.studio .top .tt{min-width:0}
+.studio .top .sp{flex:1}
 .studio .tbtn{height:40px;padding:0 16px;border-radius:20px;display:flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;border:1px solid var(--line);background:var(--card);white-space:nowrap;flex:0 0 auto}
 .studio .tbtn:hover{border-color:#CFCABA}
 .studio .tbtn.p{background:var(--sprout);border-color:var(--sprout);color:var(--night)}
@@ -79,16 +79,16 @@ html[data-theme=dark] .studio .toast{background:#2C3A31}
 .studio .v-sessions .col{display:flex;flex-direction:column;gap:20px;min-height:0;min-width:0}
 
 /* summary strip */
-.studio .v-sessions .summary{display:flex;align-items:center;padding:18px 22px;gap:22px;white-space:nowrap;flex:0 0 auto;min-height:110px}
-.studio .v-sessions .summary>div{min-width:0}
-.studio .v-sessions .big{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
-.studio .v-sessions .big small{font-size:14px;color:var(--mute);font-weight:600;letter-spacing:0;margin-left:4px}
-.studio .v-sessions .lab{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:6px}
-.studio .v-sessions .vr{width:1px;align-self:stretch;background:var(--line);flex:0 0 1px}
-.studio .v-sessions .stack{display:flex;gap:3px;height:10px;width:clamp(120px,14vw,220px)}
-.studio .v-sessions .stack i{border-radius:5px}
-.studio .v-sessions .keys{display:flex;gap:12px;margin-top:8px;font-size:12px;font-weight:600;color:var(--ink2)}
-.studio .v-sessions .keys span{display:flex;align-items:center;gap:5px}
+.studio .summary{display:flex;align-items:center;padding:18px 22px;gap:22px;white-space:nowrap;flex:0 0 auto;min-height:110px}
+.studio .summary>div{min-width:0}
+.studio .big{font-size:40px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.studio .big small{font-size:14px;color:var(--mute);font-weight:600;letter-spacing:0;margin-left:4px}
+.studio .lab{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:6px}
+.studio .vr{width:1px;align-self:stretch;background:var(--line);flex:0 0 1px}
+.studio .stack{display:flex;gap:3px;height:10px;width:clamp(120px,14vw,220px)}
+.studio .stack i{border-radius:5px}
+.studio .keys{display:flex;gap:12px;margin-top:8px;font-size:12px;font-weight:600;color:var(--ink2)}
+.studio .keys span{display:flex;align-items:center;gap:5px}
 .studio .v-sessions .spark{display:flex;align-items:flex-end;gap:3px;height:34px;max-width:240px}
 .studio .v-sessions .spark i{flex:0 1 7px;min-width:3px;border-radius:2px;background:var(--soil);opacity:.8}
 .studio .v-sessions .spark i.dry{opacity:1;background:var(--brown)}
