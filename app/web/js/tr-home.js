@@ -45,3 +45,4 @@ Object.assign(I18N_TR, {
   "Tap Soil on this screen to take a soil reading.": "Toprak ölçmek için bu ekrandaki Toprak kutusuna dokun.",
   "OK": "Tamam",
 });
+Object.assign(I18N_TR, { "Start now": "Başlat" });

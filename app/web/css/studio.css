@@ -85,26 +85,29 @@ html[data-theme=dark] .studio .toast{background:#2C3A31}
 .studio .big small{font-size:14px;color:var(--mute);font-weight:600;letter-spacing:0;margin-left:4px}
 .studio .lab{font-size:12px;color:var(--mute);font-weight:700;margin-bottom:6px}
 .studio .vr{width:1px;align-self:stretch;background:var(--line);flex:0 0 1px}
-.studio .stack{display:flex;gap:3px;height:10px;width:clamp(120px,14vw,220px)}
+.studio .stack{display:flex;gap:3px;height:10px;width:clamp(110px,14vw,220px)}
 .studio .stack i{border-radius:5px}
 .studio .keys{display:flex;gap:12px;margin-top:8px;font-size:12px;font-weight:600;color:var(--ink2)}
 .studio .keys span{display:flex;align-items:center;gap:5px}
 .studio .v-sessions .spark{display:flex;align-items:flex-end;gap:3px;height:34px;max-width:240px}
 .studio .v-sessions .spark i{flex:0 1 7px;min-width:3px;border-radius:2px;background:var(--soil);opacity:.8}
 .studio .v-sessions .spark i.dry{opacity:1;background:var(--brown)}
-.studio .v-sessions .grow{flex:1;min-width:70px}
+.studio .v-sessions .grow{flex:1;min-width:110px}
+.studio .summary .lab{overflow:hidden;text-overflow:ellipsis}
 .studio .v-sessions .spark i{min-width:2px}
 /* narrower windows (1280-1500 px): tighten the summary strip so all four numbers fit */
 @media (max-width:1500px){
   .studio .summary{gap:14px;padding:16px 18px}
   .studio .big{font-size:34px}
-  .studio .keys{gap:8px}
+  .studio .summary .keys{gap:8px;font-size:11.5px}
   .studio .v-sessions .spark{gap:2px}
 }
 
 /* map */
 .studio .v-sessions .mapp{flex:1 1 300px;position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column;background:#EDE9DD}
 html[data-theme=dark] .studio .v-sessions .mapp{background:#111913}
+.studio .v-sessions .mapp .seg{background:rgba(20,35,26,.07)}
+html[data-theme=dark] .studio .v-sessions .mapp .seg{background:#1E2922}
 .studio .v-sessions .mapp .mtop{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 0;gap:10px;position:relative;z-index:1}
 .studio .v-sessions .mapp .lg{display:flex;gap:6px;flex-wrap:wrap}
 .studio .v-sessions .mapp .lg span{background:rgba(255,255,255,.95);border:1px solid var(--line);border-radius:12px;padding:5px 9px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--ink2)}

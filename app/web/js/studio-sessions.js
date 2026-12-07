@@ -171,6 +171,7 @@
     if (!pid || pid === ui.pid) return;
     ui.pid = pid;
     Studio.params.pid = pid;
+    Studio.remember();
     drawMap();
     // Move the highlight without rebuilding the table (keeps the scroll position calm).
     const box = part('.tablep');
@@ -303,7 +304,8 @@
     render(main, params) {
       const my = ++run;
       root = main;
-      const sid = params.sid && Sessions.get(params.sid) ? params.sid : (Sessions.latest() || {}).id;
+      // The asked-for session, else the one looked at last, else the newest.
+      const sid = [params.sid, ui.sid].find(x => x && Sessions.get(x)) || (Sessions.latest() || {}).id;
       if (sid !== ui.sid) { ui.sid = sid; ui.pid = null; }
       if (params.pid) ui.pid = params.pid;
       s = sid ? Sessions.get(sid) : null;
@@ -356,6 +358,7 @@
         if (my !== run) return;
         if (!ui.pid || !photo()) ui.pid = defaultPid();
         params.pid = ui.pid;
+        Studio.remember();
         drawAll();
       }).catch(err => { console.error(err); if (my === run) drawAll(); });
     },

@@ -40,7 +40,7 @@
           <div class="sr-shd">${esc(t('About'))}</div>
           <div class="panel sr-grp">
             <div class="sr-row sr-about"><img src="assets/tarlai-mark.svg" alt=""><div class="sr-t">tarlAI Studio<small>${esc(t('Look through the rover\'s photos, compare sessions and make reports.'))}</small></div></div>
-            <div class="sr-row"><div class="sr-ic"><span class="i">info</span></div><div class="sr-t">${esc(t('App version'))}</div><div class="sr-v">1.0</div></div>
+            <div class="sr-row"><div class="sr-ic"><span class="i">info</span></div><div class="sr-t">${esc(t('App version'))}</div><div class="sr-v">0.1.0</div></div>
             <div class="sr-row"><div class="sr-ic"><span class="i">eco</span></div><div class="sr-t">${esc(t('Leaf health is a colour estimate, not a disease diagnosis.'))}</div></div>
             <div class="sr-row"><div class="sr-ic"><span class="i">lock</span></div><div class="sr-t">${esc(t('Your photos stay on this computer and the rover. Nothing is sent to the internet.'))}</div></div>
           </div>

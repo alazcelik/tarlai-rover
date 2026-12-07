@@ -256,7 +256,7 @@
         <input id="home-mname" maxlength="40" autocomplete="off" value="${esc(defaultName())}">
         <div class="rows">${rows.map(r => `<div class="row"><span class="i">${r[0]}</span><span class="k">${esc(r[1])}</span><span class="v">${esc(r[2])}</span></div>`).join('')}</div>
         <button class="edit" data-act="edit"><span class="i">tune</span>${esc(t('Edit in Settings'))}</button>
-        <button class="btn primary" data-act="go"><span class="i f">play_arrow</span>${esc(t('Start'))}</button>
+        <button class="btn primary" data-act="go"><span class="i f">play_arrow</span>${esc(t('Start now'))}</button>
       </div>`);
     const input = $('#home-mname', sh);
     const go = () => {

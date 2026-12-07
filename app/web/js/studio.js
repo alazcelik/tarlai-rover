@@ -168,6 +168,7 @@ const Studio = (() => {
 
   return {
     view, go, rerender, toast, download, confirm,
+    remember: saveHash,      // a view changed its params (e.g. selected photo): update the address bar
     get current() { return curName; },
     get params() { return curParams; },
   };
