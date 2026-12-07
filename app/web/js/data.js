@@ -116,9 +116,15 @@ const Photos = (() => {
     const k = key(p);
     if (thumbs[k]) return;
     const im = await Images.load(srcOf(p));
-    const r = Leaf.analyse(im, p.crop, modeOf(p));
-    // The AI model (js/ai.js), if loaded, names the disease. It adds r.ai = {...}.
-    if (typeof AI !== 'undefined') { try { r.ai = await AI.classify(im, p.crop); } catch (e) { console.warn('AI', e); } }
+    // Step 1: cut the leaves out of the background (js/segment.js), so soil, stones and shadows
+    // are never counted as leaf damage. seg = {mask, w, h, coverage} or null if not available.
+    let seg = null;
+    if (typeof Segment !== 'undefined') { try { seg = await Segment.run(im, p.crop); } catch (e) { console.warn('Segment', e); } }
+    // Step 2: colour check on the leaf pixels only.
+    const r = Leaf.analyse(im, p.crop, modeOf(p), seg);
+    r.seg = seg;
+    // Step 3: the AI model (js/ai.js), if loaded, names the disease from the cut-out leaves. It adds r.ai = {...}.
+    if (typeof AI !== 'undefined') { try { r.ai = await AI.classify(im, p.crop, seg); } catch (e) { console.warn('AI', e); } }
     results[k] = r;
     thumbs[k] = Leaf.draw(im, p.crop, 480, Math.round(480 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .82);
   }
@@ -129,7 +135,12 @@ const Photos = (() => {
     return Leaf.draw(im, p.crop, 1200, Math.round(1200 * (p.crop ? (p.crop.h * im.naturalHeight) / (p.crop.w * im.naturalWidth) : im.naturalHeight / im.naturalWidth))).toDataURL('image/jpeg', .88);
   }
   function result(p) { return results[key(p)]; }
-  return { prepare, thumb, big, result };
+  // Leaf cut-out picture (leaves on transparent/dark background), for the 'Leaf only' view.
+  async function cutout(p, w = 1200) {
+    const im = await Images.load(srcOf(p)); const r = results[key(p)];
+    return typeof Segment !== 'undefined' && r && r.seg ? Segment.cutout(im, p.crop, r.seg, w) : null;
+  }
+  return { prepare, thumb, big, result, cutout };
 })();
 
 // ------------------------------------------------------------------ settings

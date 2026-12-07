@@ -54,6 +54,8 @@
 
   // ---------------------------------------------------------------- render
   function render(el) {
+    if (gmap) { try { gmap.destroy(); } catch (e) {} }
+    gmap = null; mapSid = undefined; mapPos = ''; mapAt = 0;
     root = el;
     lastMode = '';
     el.innerHTML = `
@@ -232,6 +234,274 @@
   // A new photo or a new mission changes the card. Subscribed once, works only while home is showing.
   Sessions.on(() => { if (root && root.isConnected) { renderLast(); renderMore(); } });
 
+  // ================================================================ the dashboard below the button
+  // Everything under the "last mission" card: a tip, plants to check, the GPS map, a health chart,
+  // the rover's parts and earlier missions. Built from the saved missions (Sessions) and Rover.state.
+  let gmap = null;            // GpsMap instance (js/gpsmap.js) or null when the simple FieldMap picture is used
+  let mapSid = undefined;     // which mission the map shows (undefined = map not drawn yet)
+  let mapAt = 0;              // last time the map was redrawn (it moves at most once a second)
+  let mapPos = '';            // rover position the fallback picture was drawn with
+  let doneKey = '';           // missions + photo counts whose leaf scores are all worked out
+  let busyKey = '';           // ... the ones being worked out right now
+
+  // Short label above each section, like the Settings screen.
+  const sec = (label, more) => `<div class="hsec"><span>${esc(label)}</span>${more || ''}</div>`;
+  const seeAll = sid => `<button class="see" data-act="photos"${sid ? ` data-sid="${esc(sid)}"` : ''}>${esc(t('See all'))}<span class="i">chevron_right</span></button>`;
+
+  // The rover tiles never change shape, only their text: built once here, filled in by updateMore().
+  const TILES = [
+    ['camera', 'photo_camera', 'Camera'],
+    ['soil', 'water_drop', 'Soil sensor'],
+    ['gps', 'satellite_alt', 'GPS'],
+    ['motor', 'settings_input_component', 'Motors'],
+    ['store', 'photo_library', 'Storage'],
+    ['soft', 'memory', 'Software'],
+  ];
+  function moreHtml() {
+    return `
+      <div class="tipbox"></div>
+      <div class="attnbox"></div>
+      ${sec(t('Field location'))}
+      <div class="card geo" role="button" tabindex="0" data-act="field">
+        <div class="gmap"></div>
+        <div class="geo-row">
+          <span class="gi"><span class="i f">location_on</span></span>
+          <div class="gt"><b class="ll num"></b><small class="gs"></small></div>
+          <span class="i chev">chevron_right</span>
+        </div>
+      </div>
+      ${sec(t('Field health over time'))}
+      <div class="card health"></div>
+      ${sec(t('Rover status'))}
+      <div class="tiles">${TILES.map(([k, ic, name]) => `
+        <div class="tile" data-k="${k}">
+          <div class="th"><span class="ti"><span class="i">${ic}</span></span><span class="tdot"></span></div>
+          <div class="tn">${esc(t(name))}</div>
+          <div class="tv"></div>
+          <div class="ts"></div>
+        </div>`).join('')}
+      </div>
+      <div class="missbox"></div>`;
+  }
+
+  // All missions with their photo counts: changes when a photo or a mission is added or deleted.
+  const sessionsKey = () => Sessions.all().map(s => s.id + ':' + s.photos.length).join('|');
+  const scored = () => doneKey === sessionsKey();
+  // Leaf scores come from the pictures, which takes a moment the first time (later it is cached).
+  function scoreAll() {
+    const key = sessionsKey();
+    if (doneKey === key || busyKey === key) return;
+    busyKey = key;
+    (async () => { for (const s of Sessions.all()) await analyseSession(s); })()
+      .then(() => { if (busyKey === key) { doneKey = key; busyKey = ''; } if (root && root.isConnected) renderMore(); })
+      .catch(e => { busyKey = ''; console.warn(e); });
+  }
+
+  function renderMore() {
+    if (!root || !$('.tipbox', root)) return;
+    if (!scored()) scoreAll();
+    renderTip();
+    renderAttention();
+    renderHealth();
+    renderMissions();
+    renderMap(true);
+  }
+
+  // ---- tip: one plain sentence about what to do next, from the newest scored mission
+  function renderTip() {
+    const box = $('.tipbox', root);
+    const s = Sessions.all().find(x => x.photos.length);
+    if (!s || !scored()) { setHtml(box, ''); return; }
+    const ss = sessionStats(s);
+    let icon = 'eco', cls = 'ok', text, pid = '';
+    if (ss.driest && ss.driest.soil < 30) {
+      icon = 'water_drop'; cls = 'soil'; pid = ss.driest.id;
+      text = t('Soil in row {r} is dry ({v}). Water it before the next mission.', { r: ss.driest.row, v: pct(ss.driest.soil) });
+    } else if (ss.bad) {
+      icon = 'search'; cls = 'warn';
+      text = ss.bad === 1 ? t('1 plant looks sick. Have a closer look at it.') : t('{n} plants look sick. Have a closer look at them.', { n: ss.bad });
+    } else {
+      text = t('Your plants look good. Run another mission in a few days to follow them.');
+    }
+    setHtml(box, `
+      <button class="card tip ${cls}" data-act="field" data-sid="${esc(s.id)}"${pid ? ` data-pid="${esc(pid)}"` : ''}>
+        <span class="tipi"><span class="i f">${icon}</span></span>
+        <span class="tt"><b>${esc(t('Tip'))}</b>${esc(text)}</span>
+        <span class="i chev">chevron_right</span>
+      </button>`);
+  }
+
+  // ---- plants that need a look, from the newest mission with photos (swipe sideways)
+  function renderAttention() {
+    const box = $('.attnbox', root);
+    const s = Sessions.all().find(x => x.photos.length);
+    if (!s) { setHtml(box, ''); return; }
+    let body;
+    if (!scored()) {
+      body = `<div class="card note"><span class="spin"></span>${esc(t('Checking leaves…'))}</div>`;
+    } else {
+      const list = s.photos.filter(p => p.cls === 'mid' || p.cls === 'bad').sort((a, b) => a.score - b.score).slice(0, 10);
+      body = !list.length
+        ? `<div class="card note good"><span class="i f">check_circle</span>${esc(t('All plants look healthy'))}</div>`
+        : `<div class="attn">${list.map(p => {
+            const name = p.ai && typeof AI !== 'undefined' && AI.label ? AI.label(p.ai) : t('Check this plant');
+            return `<button class="plant" data-act="photo" data-sid="${esc(s.id)}" data-pid="${esc(p.id)}">
+              <span class="ph"><img src="${Photos.thumb(p)}" alt=""><span class="sc num"><i class="dot h-${p.cls}"></i>${p.score}</span></span>
+              <b>${esc(name)}</b>
+              <small>${esc(t('Row {n}', { n: p.row }))} · ${esc(fmtTime(p.t))}</small>
+            </button>`;
+          }).join('')}</div>`;
+    }
+    setHtml(box, sec(t('Needs attention'), seeAll(s.id)) + body);
+  }
+
+  // ---- chart: average leaf health (line) and soil moisture (bars) for each mission, oldest on the left
+  function renderHealth() {
+    const box = $('.health', root);
+    if (!scored()) { setHtml(box, `<div class="note"><span class="spin"></span>${esc(t('Checking leaves…'))}</div>`); return; }
+    const rows = Sessions.all().map(s => ({ s, st: sessionStats(s) })).filter(r => r.st.avg != null).slice(0, 6).reverse();
+    if (!rows.length) { setHtml(box, `<div class="note">${esc(t('Finish a mission to see how your field changes.'))}</div>`); return; }
+    const last = rows[rows.length - 1].st, prev = rows.length > 1 ? rows[rows.length - 2].st : null;
+    const diff = prev ? last.avg - prev.avg : null;
+    let chip = '';
+    if (diff != null) {
+      const up = diff >= 0;
+      chip = `<span class="delta ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}"><span class="i">${diff > 0 ? 'trending_up' : diff < 0 ? 'trending_down' : 'trending_flat'}</span>${
+        esc(t(up ? '+{n} since last mission' : '{n} since last mission', { n: diff }))}</span>`;
+    }
+    // Drawn by hand in a 320 x 132 box; the SVG scales to the card width.
+    const W = 320, X0 = 6, X1 = 314, Y0 = 12, Y1 = 98, n = rows.length, cw = (X1 - X0) / n;
+    const cx = i => X0 + (i + .5) * cw, y = v => Y1 - (v / 100) * (Y1 - Y0);
+    const bw = Math.min(22, cw * .42);
+    const day = ms => new Date(ms).toLocaleDateString(lang() === 'tr' ? 'tr-TR' : 'en-GB', { day: 'numeric', month: 'short' });
+    let g = `<line class="gl" x1="${X0}" x2="${X1}" y1="${y(50)}" y2="${y(50)}"/><line class="gl" x1="${X0}" x2="${X1}" y1="${y(100)}" y2="${y(100)}"/>`;
+    rows.forEach((r, i) => {
+      const v = r.st.soilAvg ?? 0;
+      g += `<rect class="sb" x="${(cx(i) - bw / 2).toFixed(1)}" y="${y(v).toFixed(1)}" width="${bw.toFixed(1)}" height="${(Y1 - y(v)).toFixed(1)}" rx="5"/>`;
+      g += `<text class="xl${i === n - 1 ? ' on' : ''}" x="${cx(i).toFixed(1)}" y="122" text-anchor="middle">${esc(day(r.s.start))}</text>`;
+    });
+    const pts = rows.map((r, i) => [cx(i).toFixed(1), y(r.st.avg).toFixed(1)]);
+    if (n > 1) {
+      g += `<path class="ha" d="M${pts[0][0]} ${Y1} L${pts.map(p => p.join(' ')).join(' L')} L${pts[n - 1][0]} ${Y1}Z"/>`;
+      g += `<path class="hl" d="M${pts.map(p => p.join(' ')).join(' L')}"/>`;
+    }
+    pts.forEach((p, i) => { g += `<circle class="hd${i === n - 1 ? ' on' : ''}" cx="${p[0]}" cy="${p[1]}" r="${i === n - 1 ? 5 : 3.5}"/>`; });
+    const lp = pts[n - 1];
+    g += `<text class="vl" x="${Math.min(+lp[0], W - 14)}" y="${+lp[1] - 10}" text-anchor="middle">${last.avg}</text>`;
+    setHtml(box, `
+      <div class="hh">
+        <div><div class="big num">${last.avg}<small>/100</small></div><div class="cap">${esc(t('Average leaf health, last mission'))}</div></div>
+        ${chip}
+      </div>
+      <svg class="chart" viewBox="0 0 ${W} 132" width="100%" preserveAspectRatio="xMidYMid meet">${g}</svg>
+      <div class="lg"><span><i class="ln"></i>${esc(t('Leaf health'))}</span><span><i class="br"></i>${esc(t('Soil moisture'))}</span></div>`);
+  }
+
+  // ---- earlier missions (the newest one already has its own big card above)
+  function renderMissions() {
+    const box = $('.missbox', root);
+    const list = Sessions.all().slice(1, 5);
+    if (!list.length) { setHtml(box, ''); return; }
+    const ok = scored();
+    const items = list.map(s => {
+      const n = s.photos.length;
+      let map = '<span class="i">photo_library</span>';
+      if (!s.noMap && typeof FieldMap !== 'undefined') {
+        try { map = FieldMap.svg(s, { orient: 'portrait', compact: true }); } catch (e) { console.warn(e); }
+      }
+      let flags = '';
+      if (ok && n) {
+        const ss = sessionStats(s), check = ss.mid + ss.bad;
+        flags = `<span class="tag ok"><span class="dot h-ok"></span>${esc(t('{n} healthy', { n: ss.ok }))}</span>` +
+          (check ? `<span class="tag mid"><span class="dot h-mid"></span>${esc(t('{n} check', { n: check }))}</span>` : '');
+      }
+      return `<button class="mrow" data-act="last" data-sid="${esc(s.id)}">
+        <span class="mm">${map}</span>
+        <span class="mb"><b>${esc(nameOf(s.name))}</b>
+          <small>${esc([fmtDay(s.start), n === 1 ? t('1 photo') : t('{n} photos', { n })].join(' · '))}</small>
+          <span class="flags">${flags}</span></span>
+        <span class="i chev">chevron_right</span>
+      </button>`;
+    }).join('');
+    setHtml(box, sec(t('Earlier missions'), seeAll()) + `<div class="card list">${items}</div>`);
+  }
+
+  // ---- GPS map. Uses js/gpsmap.js (real map tiles) when it is there, else the drawn field picture.
+  // During a mission it shows that mission; otherwise the newest mission that has positions.
+  function mapSession(st) {
+    if (missionActive(st)) { const s = Sessions.get(st.mission.sid); if (s) return s; }
+    return Sessions.all().find(s => !s.noMap) || null;
+  }
+  function renderMap(force) {
+    const box = root && $('.gmap', root);
+    if (!box) return;
+    const st = roverState();
+    const s = mapSession(st);
+    const sid = s ? s.id : null;
+    const live = !!(s && missionActive(st) && st.mission.sid === s.id);
+    if (typeof GpsMap !== 'undefined' && GpsMap.mount) {
+      if (sid === mapSid && gmap) { if (force !== true) gmap.update(); return; }
+      if (gmap) { try { gmap.destroy(); } catch (e) {} }
+      box.innerHTML = '';
+      mapSid = sid;
+      try { gmap = GpsMap.mount(box, { session: s, live: true, interactive: false, height: 200 }); return; }
+      catch (e) { console.warn('GpsMap', e); gmap = null; }
+    }
+    // Fallback picture: redrawn only when the mission or the rover's place changed.
+    const pos = st ? st.pos : null;
+    const pk = sid + ':' + live + ':' + (pos ? pos.x.toFixed(1) + ',' + pos.y.toFixed(1) + ',' + (pos.heading || 0).toFixed(1) : '') +
+      ':' + (s ? s.photos.length : 0) + ':' + scored();
+    if (pk === mapPos && sid === mapSid) return;
+    mapPos = pk; mapSid = sid;
+    const sess = s || { id: 'none', name: '', photos: [], start: Date.now() };
+    try { box.innerHTML = FieldMap.svg(sess, { orient: 'landscape', live, rover: pos ? { x: pos.x, y: pos.y, heading: pos.heading || 0 } : undefined }); }
+    catch (e) { console.warn(e); box.innerHTML = ''; }
+  }
+
+  // Degrees with the decimal mark of the language ("37,94215" in Turkish).
+  const deg = v => { const s = Math.abs(v).toFixed(5); return lang() === 'tr' ? s.replace('.', ',') : s; };
+
+  // ~5x a second: only text that changed is touched; the map moves at most once a second.
+  function updateMore(st) {
+    if (!$('.tiles', root)) return;
+    const now = Date.now();
+    if (now - mapAt >= 1000) { mapAt = now; renderMap(); }
+
+    // Coordinates of the rover (demo: worked out from its place in the field).
+    const p = st.pos || FIELD.start;
+    const [la, lo] = FIELD_GEO.toLatLon(p.x, p.y);
+    setText($('.geo .ll', root), t(la >= 0 ? '{lat}° N' : '{lat}° S', { lat: deg(la) }) + ', ' + t(lo >= 0 ? '{lon}° E' : '{lon}° W', { lon: deg(lo) }));
+    const acc = st.gps ? (10.8 / st.gps).toFixed(1) : null;     // more satellites -> smaller error
+    setText($('.geo .gs', root), !st.connected ? t('Rover offline · last known place')
+      : st.gps == null ? t('No GPS on this rover yet · field position')
+      : t('GPS {n} satellites · ±{m} m', { n: st.gps, m: lang() === 'tr' ? acc.replace('.', ',') : acc }));
+
+    // Rover tiles: [value, small text, 'ok'|'warn'|'off']
+    const on = st.connected;
+    const m = st.mission, active = missionActive(st);
+    const cal = Settings.get('soilCalibrated');
+    const photos = Sessions.all().reduce((a, s) => a + s.photos.length, 0);
+    const tiles = {
+      camera: on ? (st.camera ? [t('Working'), 'Pi Camera V2', 'ok'] : [t('Off'), 'Pi Camera V2', 'warn']) : ['—', 'Pi Camera V2', 'off'],
+      soil: [cal ? t('Calibrated') : t('Not calibrated'), cal ? fmtDay(cal) : t('Calibrate in Settings'), cal ? (on ? 'ok' : 'off') : 'warn'],
+      gps: !on ? ['—', t('No signal'), 'off'] : st.gps == null ? [t('No GPS'), t('Not fitted yet'), 'warn']
+        : [t('Fix'), t('{n} satellites', { n: st.gps }), 'ok'],
+      motor: !on ? ['—', t('Speed cap {v}', { v: pct(70) }), 'off']
+        : active && m.state === 'running' ? [t('Driving'), t('Row {n}', { n: m.row || 1 }), 'ok']
+        : active && m.state === 'returning' ? [t('Coming back'), t('{n} m to go', { n: Math.round(m.homeLeft || 0) }), 'ok']
+        : [t('Ready'), t('Speed cap {v}', { v: pct(70) }), 'ok'],
+      store: [photos === 1 ? t('1 photo') : t('{n} photos', { n: photos }), t('{n} missions', { n: Sessions.all().length }), 'ok'],
+      soft: ['0.1.0', on ? (st.kind === 'demo' ? t('Demo rover') : t('Real rover')) : t('App version'), on ? 'ok' : 'off'],
+    };
+    for (const k in tiles) {
+      const el = $(`.tile[data-k="${k}"]`, root);
+      const [v, sub, c] = tiles[k];
+      setText($('.tv', el), v);
+      setText($('.ts', el), sub);
+      if (el.dataset.c !== c) { el.dataset.c = c; }
+    }
+  }
+
   // ---------------------------------------------------------------- start mission sheet
   function defaultName() {
     const s = Sessions.latest();
@@ -307,6 +577,6 @@
     landscape: false,
     render,
     update,
-    leave() { if (gmap) { try { gmap.destroy(); } catch (e) {} } gmap = null; mapSid = null; root = null; },
+    leave() { if (gmap) { try { gmap.destroy(); } catch (e) {} } gmap = null; mapSid = undefined; root = null; },
   });
 })();

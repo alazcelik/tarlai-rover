@@ -1,0 +1,88 @@
+/* GPS map card (js/gpsmap.js). Leaflet draws into .gm-map; everything here restyles it to look like the app:
+   rounded card, Manrope, white-ringed pins with a soft shadow, round zoom buttons, tiny attribution.
+   Colours come from the tokens in base.css, so dark mode mostly follows by itself. */
+.gpsmap{position:relative;width:100%;height:100%;min-height:120px;border-radius:20px;overflow:hidden;
+  isolation:isolate;          /* Leaflet uses z-index up to 1000: keep it inside this box, under sheets and the nav */
+  background:#EDE9DD;font-family:Manrope,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+.gpsmap .gm-map{position:absolute;inset:0;background:transparent;font:inherit}
+.gpsmap .leaflet-container{background:transparent;font-family:inherit}
+.gpsmap.gm-static .leaflet-container{cursor:default}
+.gpsmap.gm-static .leaflet-interactive{cursor:pointer}
+
+/* ---- tiles: slightly calmer colours, so our field stands out ---- */
+.gpsmap .gm-tiles{filter:saturate(.75) contrast(.95)}
+/* Offline: hide the tiles (and their broken-image holes) and show our drawn land instead */
+.gpsmap.gm-off .gm-tiles{visibility:hidden}
+.gpsmap .gm-land{display:none}
+.gpsmap.gm-off .gm-land{display:inline}
+
+/* ---- our drawn layers (CSS beats Leaflet's colour attributes) ---- */
+.gpsmap .gm-tex-bg{fill:#EDE9DD}
+.gpsmap .gm-tex-line{fill:#E2DCCB}
+.gpsmap .gm-tex-dot{fill:#D9D0B9}
+.gpsmap .gm-field{fill:#E6DFCD;fill-opacity:.92;stroke:#fff;stroke-opacity:.9}
+.gpsmap.gm-off .gm-field{fill:#E3DAC4;fill-opacity:1;stroke:#D6CDB5}
+.gpsmap .gm-row{fill:#B9D39A;fill-opacity:1}
+.gpsmap .gm-driven{stroke:#14231A;stroke-opacity:.8;fill:none}
+.gpsmap .gm-planned{stroke:#14231A;stroke-opacity:.4;fill:none}
+.gpsmap .gm-start{fill:#fff;filter:drop-shadow(0 1px 2px rgba(20,35,26,.3))}
+.gpsmap .gm-start-dot{fill:#14231A}
+.gpsmap .gm-pin{filter:drop-shadow(0 1.5px 2.5px rgba(20,35,26,.3))}
+.gpsmap .gm-hit{fill:transparent}
+
+/* ---- the rover: dark circle + sprout arrow, with a soft pulse while driving ---- */
+.gpsmap .gm-rover{background:none;border:0}
+.gpsmap .gm-rover svg{position:absolute;inset:0;overflow:visible;filter:drop-shadow(0 2px 3px rgba(20,35,26,.35));transition:transform .4s}
+.gpsmap .gm-rv-body{fill:#14231A;stroke:#fff;stroke-width:2.5}
+.gpsmap .gm-rv-arrow{fill:#B5D334}
+.gpsmap .gm-pulse{position:absolute;left:3px;top:3px;width:28px;height:28px;border-radius:50%;background:rgba(181,211,52,.45);opacity:0}
+.gpsmap .gm-moving .gm-pulse{animation:gm-pulse 1.8s ease-out infinite}
+@keyframes gm-pulse{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.3);opacity:0}}
+/* Leaflet slides markers smoothly between update() calls */
+.gpsmap .leaflet-marker-icon.gm-rover{transition:transform .9s linear}
+.gpsmap .leaflet-zoom-anim .leaflet-marker-icon.gm-rover{transition:none}
+
+/* ---- chips: "Map offline" and the lat/lon readout ---- */
+.gpsmap .gm-chip{position:absolute;z-index:500;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;
+  border-radius:13px;background:rgba(255,255,255,.92);color:var(--ink2);font-size:11.5px;font-weight:700;
+  box-shadow:0 1px 4px rgba(20,35,26,.14);pointer-events:none;white-space:nowrap}
+.gpsmap .gm-chip .i{font-size:15px}
+.gpsmap .gm-offchip{left:10px;top:10px;display:none}
+.gpsmap.gm-off .gm-offchip{display:inline-flex}
+.gpsmap .gm-coords{left:10px;bottom:10px;font-weight:600;color:var(--ink2)}
+
+/* ---- our zoom buttons: small, round, top right ---- */
+.gpsmap .gm-ctl{position:absolute;z-index:500;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
+.gpsmap .gm-ctl button{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(20,35,26,.18);cursor:pointer;font:inherit;
+  position:relative}
+.gpsmap .gm-ctl button::after{content:'';position:absolute;inset:-5px}   /* a bigger touch target than it looks */
+.gpsmap .gm-ctl button .i{font-size:19px}
+.gpsmap .gm-ctl button:active{transform:scale(.94)}
+
+/* ---- attribution: small, bottom right, but readable ---- */
+.gpsmap .leaflet-control-attribution{background:rgba(255,255,255,.75);color:#46564B;font-size:9.5px;line-height:1.4;
+  padding:1px 7px;border-radius:8px 0 0 0;margin:0!important}
+.gpsmap .leaflet-control-attribution a{color:inherit;text-decoration:underline}
+.gpsmap.gm-off .leaflet-control-attribution{display:none}     /* no tiles shown = nothing to credit */
+.gpsmap.gm-nolib{background:#EDE9DD}
+
+/* ---------- dark mode ---------- */
+/* Tiles: invert + turn the hues back, then darken - a cheap "night map" from the normal day tiles */
+html[data-theme=dark] .gpsmap{background:#111913}
+html[data-theme=dark] .gpsmap .gm-tiles{filter:invert(1) hue-rotate(180deg) brightness(.82) contrast(.88) saturate(.55)}
+html[data-theme=dark] .gpsmap .gm-tex-bg{fill:#151D17}
+html[data-theme=dark] .gpsmap .gm-tex-line{fill:#1B241D}
+html[data-theme=dark] .gpsmap .gm-tex-dot{fill:#232C24}
+html[data-theme=dark] .gpsmap .gm-field{fill:#262620;stroke:#33413A}
+html[data-theme=dark] .gpsmap.gm-off .gm-field{fill:#262620;stroke:#33413A}
+html[data-theme=dark] .gpsmap .gm-row{fill:#2B4523}
+html[data-theme=dark] .gpsmap .gm-driven,html[data-theme=dark] .gpsmap .gm-planned{stroke:#DDE6D8}
+html[data-theme=dark] .gpsmap .gm-start{fill:#ECF0E8}
+html[data-theme=dark] .gpsmap .gm-start-dot{fill:#0E1511}
+html[data-theme=dark] .gpsmap .gm-pin{stroke:#17201A;filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.5))}
+html[data-theme=dark] .gpsmap .gm-rv-body{stroke:#17201A}
+html[data-theme=dark] .gpsmap .gm-chip,html[data-theme=dark] .gpsmap .gm-ctl button{background:rgba(23,32,26,.94);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+html[data-theme=dark] .gpsmap .gm-chip{color:var(--ink2)}
+html[data-theme=dark] .gpsmap .leaflet-control-attribution{background:rgba(14,21,17,.75);color:#86948A}
+html[data-theme=dark] .gpsmap.gm-nolib{background:#111913}

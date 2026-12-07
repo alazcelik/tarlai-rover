@@ -1,0 +1,216 @@
+// AI leaf-disease check, run right here on the phone / computer (no internet, no server).
+//
+// The model (models/leaf.onnx) was trained on photos of healthy and sick leaves. It looks at one picture
+// and says how likely each disease in models/leaf.json is. We run it with onnxruntime-web
+// (vendor/ort/, a WebAssembly build of Microsoft's ONNX Runtime).
+//
+//   await AI.load()                     -> true if the model is ready, false if it could not start
+//   await AI.classify(img, crop, seg)   -> {key, crop, name, healthy, conf, top:[{key,name,conf}x3], model} or null
+//   AI.combine(colourCls, ai)           -> final 'ok' | 'mid' | 'bad' | 'none' (colour check + AI together)
+//   AI.label(ai)  AI.cropName(ai)  AI.advice(ai)   -> text in the current language
+//
+// If anything goes wrong (old phone without WebAssembly SIMD, files missing, page opened from disk)
+// classify() just returns null and the app keeps working with the colour check alone.
+const AI = (() => {
+  const MODEL = 'models/leaf.onnx', META = 'models/leaf.json';
+  const WASM = 'vendor/ort/ort-wasm-simd.wasm';
+  // In the one-file builds (tools/bundle.py) the files live inside the page; assetUrl() finds them.
+  const url = p => (typeof window.assetUrl === 'function' ? window.assetUrl(p) : p);
+
+  let meta = null, session = null, loading = null;
+  let queue = Promise.resolve();          // the model runs one picture at a time
+  const cache = new WeakMap();            // picture -> Map(crop -> result)
+  const api = { ready: false, error: null, meta: null, ms: 0 };
+
+  // Data URLs (one-file build) are turned into blob: URLs, which every browser can fetch and compile.
+  async function fetchable(u) {
+    if (!u.startsWith('data:')) return u;
+    const blob = await (await fetch(u)).blob();
+    return URL.createObjectURL(new Blob([blob], { type: 'application/wasm' }));
+  }
+
+  async function start() {
+    if (typeof ort === 'undefined') throw new Error('onnxruntime-web not loaded');
+    // One thread: the multi-thread build needs special web server headers that the app does not have.
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.proxy = false;
+    ort.env.wasm.initTimeout = 30000;
+    // Tell ORT exactly where its .wasm file is (we only ship the SIMD build, which every phone since ~2021 runs).
+    ort.env.wasm.wasmPaths = { 'ort-wasm-simd.wasm': await fetchable(url(WASM)) };
+
+    const [m, bytes] = await Promise.all([
+      fetch(url(META)).then(r => { if (!r.ok) throw new Error('leaf.json ' + r.status); return r.json(); }),
+      fetch(url(MODEL)).then(r => { if (!r.ok) throw new Error('leaf.onnx ' + r.status); return r.arrayBuffer(); }),
+    ]);
+    meta = m;
+    session = await ort.InferenceSession.create(new Uint8Array(bytes), { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    api.ready = true; api.meta = meta;
+    return true;
+  }
+
+  // Start the model once; everyone who asks waits for the same start.
+  function load() {
+    if (!loading) {
+      loading = start().catch(e => {
+        api.error = String(e && e.message || e);
+        console.warn('AI not available:', api.error);
+        return false;
+      });
+    }
+    return loading;
+  }
+
+  // The leaf mask (w x h numbers, 0/1 or 0-255) as a small canvas whose see-through-ness is the mask.
+  function maskCanvas(seg) {
+    const { mask, w, h } = seg;
+    let big = false;
+    for (let i = 0; i < mask.length; i++) if (mask[i] > 1) { big = true; break; }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d'), d = g.createImageData(w, h);
+    for (let i = 0; i < w * h; i++) d.data[i * 4 + 3] = big ? mask[i] : mask[i] * 255;
+    g.putImageData(d, 0, 0);
+    return c;
+  }
+
+  // ---------------------------------------------------------------- picture -> numbers
+  // Same steps as in training: take the (cropped) picture, black out everything that is not leaf,
+  // cut the biggest square from its middle, shrink it to size x size, then scale every colour value
+  // with the training mean / std.
+  function tensorFrom(img, crop, seg) {
+    const inp = meta.input || {}, S = inp.size || 224;
+    const mean = inp.mean || [0.485, 0.456, 0.406], std = inp.std || [0.229, 0.224, 0.225];
+    const W = img.naturalWidth || img.width, H = img.naturalHeight || img.height;
+    let sx = 0, sy = 0, sw = W, sh = H;
+    if (crop) { sx = crop.x * W; sy = crop.y * H; sw = crop.w * W; sh = crop.h * H; }
+
+    // 1. The cropped photo on its own canvas, short side = S (a little extra detail is not needed).
+    const k = S / Math.min(sw, sh);
+    const rw = Math.max(1, Math.round(sw * k)), rh = Math.max(1, Math.round(sh * k));
+    const r = document.createElement('canvas');
+    r.width = rw; r.height = rh;
+    const rg = r.getContext('2d');
+    rg.imageSmoothingQuality = 'high';
+    rg.drawImage(img, sx, sy, sw, sh, 0, 0, rw, rh);
+    // 2. Leaf mask from js/segment.js: everything that is not leaf becomes BLACK, exactly like the
+    //    "segmented" training photos. So soil, stones and shadows can never look like a disease.
+    if (seg && seg.mask) {
+      rg.globalCompositeOperation = 'destination-in';     // keep the photo only where the mask is
+      rg.drawImage(maskCanvas(seg), 0, 0, rw, rh);          // the mask is stretched to the canvas size
+      rg.globalCompositeOperation = 'destination-over';   // and paint black behind the cut-out
+      rg.fillStyle = '#000'; rg.fillRect(0, 0, rw, rh);
+      rg.globalCompositeOperation = 'source-over';
+    }
+    // 3. 'center-crop' (default): the biggest square from the middle, shrunk to S x S.
+    //    'stretch': the whole picture squeezed to S x S.
+    let cx = 0, cy = 0, cw = rw, chh = rh;
+    if (inp.resize !== 'stretch') { const side = Math.min(rw, rh); cx = (rw - side) / 2; cy = (rh - side) / 2; cw = chh = side; }
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(r, cx, cy, cw, chh, 0, 0, S, S);
+    const px = g.getImageData(0, 0, S, S).data;
+    const n = S * S, out = new Float32Array(3 * n);
+    const nhwc = inp.layout === 'NHWC';
+    for (let i = 0; i < n; i++) {
+      for (let ch = 0; ch < 3; ch++) {
+        const v = (px[i * 4 + ch] / 255 - mean[ch]) / std[ch];
+        if (nhwc) out[i * 3 + ch] = v; else out[ch * n + i] = v;   // NCHW: all red, then all green, then all blue
+      }
+    }
+    return new ort.Tensor('float32', out, nhwc ? [1, S, S, 3] : [1, 3, S, S]);
+  }
+
+  // Raw model scores -> chances that add up to 1.
+  function softmax(a) {
+    const max = Math.max(...a), e = Array.from(a, v => Math.exp(v - max)), sum = e.reduce((x, y) => x + y, 0);
+    return e.map(v => v / sum);
+  }
+
+  async function run(img, crop, seg) {
+    const t0 = performance.now();
+    const feeds = { [session.inputNames[0]]: tensorFrom(img, crop, seg) };
+    const res = await session.run(feeds);
+    const prob = softmax(res[session.outputNames[0]].data);
+    const order = prob.map((p, i) => i).sort((a, b) => prob[b] - prob[a]);
+    const C = meta.classes, best = C[order[0]];
+    api.ms = Math.round(performance.now() - t0);
+    return {
+      key: best.key, crop: best.crop, name: best.name, healthy: !!best.healthy,
+      conf: Math.round(prob[order[0]] * 1000) / 1000,
+      top: order.slice(0, 3).map(i => ({ key: C[i].key, name: C[i].name, healthy: !!C[i].healthy, conf: Math.round(prob[i] * 1000) / 1000 })),
+      model: meta.model || 'leaf',
+    };
+  }
+
+  // ---------------------------------------------------------------- public
+  // Below this share of leaf pixels there is nothing for the AI to look at.
+  const MIN_LEAF = 0.03;
+  const NO_LEAF = () => ({ key: 'no_leaf', crop: null, name: 'No leaf found', healthy: null, conf: 0, top: [], model: meta ? meta.model : 'leaf' });
+
+  // img: a loaded <img>; crop: {x,y,w,h} as fractions or null; seg: leaf mask from Segment.run() or null.
+  async function classify(img, crop, seg) {
+    if (!img || !(await load())) return null;
+    if (seg && seg.coverage != null && seg.coverage < MIN_LEAF) return NO_LEAF();
+    const ck = (crop ? [crop.x, crop.y, crop.w, crop.h].map(v => (+v).toFixed(4)).join(',') : 'all') + (seg && seg.mask ? ':leaf' : '');
+    let m = cache.get(img);
+    if (!m) cache.set(img, m = new Map());
+    if (!m.has(ck)) {
+      // queue: the WebAssembly model can only work on one picture at a time
+      const job = queue.then(() => run(img, crop, seg));
+      queue = job.catch(() => {});
+      m.set(ck, job.catch(e => { console.warn('AI classify', e); return null; }));
+    }
+    return m.get(ck);
+  }
+
+  // The colour check and the AI each see different things: colour notices yellow/brown leaves,
+  // the AI recognises the pattern of a disease (spots, mould, curl) even while the leaf is still green.
+  // Rule:
+  //  - no plant in the photo ('none'): the AI cannot help, keep 'none';
+  //  - the AI is fairly sure of a disease (60 %+): at least "check this plant" ('mid'),
+  //    and 'bad' if it is very sure (85 %+) or the colours already looked bad;
+  //  - the AI says healthy: we never upgrade a photo on that alone (a fooled AI must not hide a yellow plant),
+  //    so the colour result stays as it is;
+  //  - an unsure AI (below 60 %) changes nothing.
+  //  - "no leaf found" (no_leaf): there is no plant to judge, so 'none'.
+  function combine(colourCls, ai) {
+    if (ai && ai.key === 'no_leaf') return 'none';
+    if (!ai || !colourCls || colourCls === 'none') return colourCls;
+    if (!ai.healthy && ai.conf >= 0.6) return (ai.conf >= 0.85 || colourCls === 'bad') ? 'bad' : 'mid';
+    return colourCls;
+  }
+
+  const classOf = key => meta && meta.classes.find(c => c.key === key);
+  // Disease name in the current language. Healthy classes read "Looks healthy".
+  function label(ai) {
+    if (!ai) return '';
+    if (ai.key === 'no_leaf') return t('No leaf found');
+    if (ai.healthy) return t('Looks healthy');
+    const c = classOf(ai.key);
+    if (lang() === 'tr' && c && c.tr) return c.tr;
+    return t((c && c.name) || ai.name);
+  }
+  // Name for an item of ai.top (same rules, but healthy ones keep the crop: "Healthy tomato").
+  function topLabel(x) {
+    const c = classOf(x.key) || x;
+    if (x.healthy || c.healthy) return t('Healthy {crop}', { crop: cropWord(c.crop).toLocaleLowerCase(lang() === 'tr' ? 'tr' : 'en') });
+    return lang() === 'tr' && c.tr ? c.tr : t(c.name || x.name);
+  }
+  function cropWord(crop) { return crop ? t(crop) : ''; }
+  function cropName(ai) { return ai ? cropWord(ai.crop || (classOf(ai.key) || {}).crop) : ''; }
+  function advice(ai) {
+    const c = ai && classOf(ai.key);
+    if (!c) return '';
+    return (lang() === 'tr' ? c.advice_tr : '') || (lang() === 'tr' ? t(c.advice || '') : c.advice) || '';
+  }
+  // Is the AI sure enough to show its answer as the main result?
+  const sure = ai => !!ai && ai.key !== 'no_leaf' && ai.conf >= 0.5;
+  // Did the AI find a disease it is fairly sure about? (used for the red chips and "Diseases found")
+  const sick = ai => !!ai && ai.healthy === false && ai.key !== 'no_leaf' && ai.conf >= 0.5;
+  // Short text for chips: "Early blight 93%" or "Looks healthy".
+  const chip = ai => ai ? label(ai) : '';
+
+  return Object.assign(api, { load, classify, combine, label, topLabel, cropName, advice, sure, sick, chip, MIN_LEAF });
+})();

@@ -122,3 +122,126 @@ html[data-theme=dark] .scr-home .tag.mid{color:#F0C46A}
 html[data-theme=dark] .home-sheet .big-ico .i{color:#F0C46A}
 .home-sheet p.txt{font-size:15px;line-height:1.5;color:var(--ink2);margin-top:8px}
 .home-sheet ul.txt{margin:12px 0 6px 18px;font-size:14px;line-height:1.6;color:var(--ink2)}
+
+/* =====================================================================
+   Dashboard below the last-mission card (tip, plants to check, GPS map,
+   health chart, rover status, earlier missions). Same cards and labels as
+   the rest of the app; colours only through the tokens, so dark mode works.
+   ===================================================================== */
+.scr-home button{-webkit-tap-highlight-color:transparent}
+.scr-home .hsec{display:flex;align-items:center;justify-content:space-between;margin:22px 24px 8px;padding:0 4px;min-height:24px;
+  font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.scr-home .see{display:flex;align-items:center;gap:0;min-height:36px;margin:-6px -8px -6px 0;padding:0 4px 0 10px;background:none;border:0;
+  font:inherit;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--leaf-ink);cursor:pointer}
+.scr-home .see .i{font-size:18px}
+.scr-home .chev{color:var(--mute);flex:none}
+.scr-home .card.note{margin:0 24px;padding:16px;border:1px solid var(--line);display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--mute)}
+.scr-home .card.note.good{color:var(--leaf-ink)}
+.scr-home .card.note.good .i{color:var(--leaf)}
+
+/* ---- tip ---- */
+.scr-home .tip{margin:12px 24px 0;width:calc(100% - 48px);padding:14px 12px 14px 14px;display:flex;align-items:center;gap:12px;border:1px solid var(--line);
+  font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .12s}
+.scr-home .tip:active{transform:scale(.98)}
+.scr-home .tipi{width:40px;height:40px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;background:var(--leaf-soft)}
+.scr-home .tipi .i{font-size:22px;color:var(--leaf)}
+.scr-home .tip.soil .tipi{background:var(--soil-soft)}.scr-home .tip.soil .tipi .i{color:var(--soil)}
+.scr-home .tip.warn .tipi{background:var(--amber-soft)}.scr-home .tip.warn .tipi .i{color:var(--amber)}
+.scr-home .tt{flex:1;min-width:0;font-size:14px;line-height:1.4;color:var(--ink2);font-weight:500}
+.scr-home .tt b{display:block;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-bottom:1px}
+
+/* ---- needs attention: sideways carousel that runs to the screen edge ---- */
+.scr-home .attn{display:flex;gap:10px;overflow-x:auto;overflow-y:hidden;padding:0 24px 4px;scroll-snap-type:x mandatory;scroll-padding:0 24px;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.scr-home .attn::-webkit-scrollbar{display:none}
+.scr-home .plant{flex:none;width:140px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:6px 6px 10px;
+  font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .12s}
+.scr-home .plant:active{transform:scale(.97)}
+.scr-home .plant .ph{position:relative;display:block;height:100px;border-radius:15px;overflow:hidden;background:var(--card2)}
+.scr-home .plant img{width:100%;height:100%;object-fit:cover;display:block}
+.scr-home .plant .sc{position:absolute;left:6px;top:6px;height:22px;padding:0 7px;border-radius:11px;background:rgba(255,255,255,.92);color:#14231A;
+  display:flex;align-items:center;gap:4px;font-size:12px;font-weight:800}
+html[data-theme=dark] .scr-home .plant .sc{background:rgba(23,32,26,.92);color:var(--ink)}
+.scr-home .plant b{display:block;margin:8px 4px 0;font-size:13.5px;font-weight:800;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr-home .plant small{display:block;margin:2px 4px 0;font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- GPS map card ---- */
+.scr-home .geo{margin:0 24px;border:1px solid var(--line);overflow:hidden;cursor:pointer;transition:transform .12s;outline:none}
+.scr-home .geo:active{transform:scale(.98)}
+.scr-home .geo:focus-visible{box-shadow:0 0 0 3px var(--sprout)}
+.scr-home .gmap{height:200px;background:#EDE9DD;position:relative;overflow:hidden;pointer-events:none}
+html[data-theme=dark] .scr-home .gmap{background:#111913}
+.scr-home .gmap svg{display:block}
+.scr-home .geo-row{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 14px;border-top:1px solid var(--line)}
+.scr-home .gi{width:36px;height:36px;border-radius:12px;background:var(--sprout-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.scr-home .gi .i{font-size:20px;color:var(--leaf-ink)}
+.scr-home .gt{flex:1;min-width:0}
+.scr-home .gt b{display:block;font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .gt small{display:block;font-size:12px;color:var(--mute);font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- field health chart ---- */
+.scr-home .health{margin:0 24px;border:1px solid var(--line);padding:16px 16px 12px}
+.scr-home .health .note{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;color:var(--mute);min-height:40px}
+.scr-home .hh{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.scr-home .hh .big{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.scr-home .hh .big small{font-size:13px;font-weight:700;color:var(--mute);margin-left:2px}
+.scr-home .hh .cap{font-size:12.5px;color:var(--mute);font-weight:600;margin-top:4px}
+.scr-home .delta{flex:none;display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:14px;font-size:12px;font-weight:700;
+  background:var(--card2);color:var(--ink2);white-space:nowrap}
+.scr-home .delta .i{font-size:17px}
+.scr-home .delta.up{background:var(--leaf-soft);color:var(--leaf-ink)}
+.scr-home .delta.down{background:var(--amber-soft);color:#8A5E07}
+html[data-theme=dark] .scr-home .delta.down{color:#F0C46A}
+.scr-home .chart{display:block;margin-top:10px;overflow:visible}
+.scr-home .chart .gl{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.scr-home .chart .sb{fill:var(--soil-soft)}
+.scr-home .chart .ha{fill:var(--leaf);opacity:.08}
+.scr-home .chart .hl{fill:none;stroke:var(--leaf);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.scr-home .chart .hd{fill:var(--card);stroke:var(--leaf);stroke-width:2}
+.scr-home .chart .hd.on{fill:var(--leaf);stroke:var(--card);stroke-width:2.5}
+.scr-home .chart text{font-family:Manrope,system-ui,sans-serif;font-size:10.5px;font-weight:600;fill:var(--mute)}
+.scr-home .chart text.on{fill:var(--ink);font-weight:800}
+.scr-home .chart .vl{font-size:12px;font-weight:800;fill:var(--leaf-ink)}
+.scr-home .lg{display:flex;gap:16px;margin-top:6px;font-size:12px;font-weight:600;color:var(--mute)}
+.scr-home .lg span{display:flex;align-items:center;gap:6px}
+.scr-home .lg .ln{width:14px;height:3px;border-radius:2px;background:var(--leaf)}
+.scr-home .lg .br{width:10px;height:10px;border-radius:3px;background:var(--soil-soft);border:1px solid var(--soil)}
+
+/* ---- rover status tiles ---- */
+.scr-home .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 24px}
+.scr-home .tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:11px 11px 12px;min-width:0}
+.scr-home .th{display:flex;align-items:center;justify-content:space-between}
+.scr-home .ti{width:32px;height:32px;border-radius:10px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.scr-home .ti .i{font-size:18px;color:var(--ink2)}
+.scr-home .tdot{width:8px;height:8px;border-radius:50%;background:#9AA39C}
+.scr-home .tile[data-c=ok] .tdot{background:var(--leaf);box-shadow:0 0 0 3px var(--leaf-soft)}
+.scr-home .tile[data-c=warn] .tdot{background:var(--amber);box-shadow:0 0 0 3px var(--amber-soft)}
+.scr-home .tn{font-size:11.5px;font-weight:600;color:var(--mute);margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .tv{font-size:14.5px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .ts{font-size:11px;font-weight:600;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ---- earlier missions list ---- */
+.scr-home .list{margin:0 24px;border:1px solid var(--line);overflow:hidden}
+.scr-home .mrow{display:flex;align-items:center;gap:12px;width:100%;padding:10px 10px 10px 10px;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  transition:background .12s}
+.scr-home .mrow+.mrow{border-top:1px solid var(--line)}
+.scr-home .mrow:active{background:var(--card2)}
+.scr-home .mm{width:52px;height:52px;border-radius:13px;overflow:hidden;flex:none;background:#DCE7CB;display:flex;align-items:center;justify-content:center}
+html[data-theme=dark] .scr-home .mm{background:#1F2E1C}
+.scr-home .mm svg{display:block}
+.scr-home .mm .i{color:var(--leaf-ink)}
+.scr-home .mb{flex:1;min-width:0;display:block}
+.scr-home .mb b{display:block;font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .mb small{display:block;font-size:12.5px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .mb .flags{display:flex;gap:6px;margin-top:5px;flex-wrap:wrap}
+.scr-home .mb .tag{font-size:11.5px;padding:3px 8px}
+
+/* Narrow phones: a bit less side margin so the cards keep their room. */
+@media (max-width:370px){
+  .scr-home .hsec{margin-left:20px;margin-right:20px}
+  .scr-home .tip,.scr-home .geo,.scr-home .health,.scr-home .tiles,.scr-home .list,.scr-home .card.note{margin-left:20px;margin-right:20px}
+  .scr-home .tip{width:calc(100% - 40px)}
+  .scr-home .attn{padding:0 20px 4px;scroll-padding:0 20px}
+  .scr-home .tiles{gap:6px}
+  .scr-home .tile{padding:10px 9px 11px}
+}

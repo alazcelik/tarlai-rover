@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="css/studio.css">
 <link rel="stylesheet" href="css/studio-views.css">
 <link rel="stylesheet" href="css/studio-reports.css">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/gpsmap.css">
 </head>
 <body class="studio">
   <!-- The page is one row: dark side bar on the left, the chosen view on the right. -->
@@ -22,11 +24,18 @@
   <script src="js/data.js"></script>
   <script src="js/leaf.js"></script>
   <script src="js/i18n.js"></script>
+  <!-- AI leaf-disease model: ONNX Runtime (WebAssembly) + js/ai.js -->
+  <script src="vendor/ort/ort.wasm-core.min.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/tr-ai.js"></script>
   <script src="js/tr-studio.js"></script>
   <script src="js/tr-studio-views.js"></script>
   <script src="js/tr-studio-reports.js"></script>
+  <script src="js/tr-gpsmap.js"></script>
   <script src="js/rover.js"></script>
   <script src="js/fieldmap.js"></script>
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/gpsmap.js"></script>
   <!-- Studio shell first, then the views that register themselves with Studio.view() -->
   <script src="js/studio.js"></script>
   <script src="js/studio-sessions.js"></script>

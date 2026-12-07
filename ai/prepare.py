@@ -9,7 +9,8 @@ Expects (from Hugging Face, see ai/README.md):
     <data>/extra/<class key>/*.jpg       optional: your OWN photos, one folder per class
 
 Writes <out>/train.npz, <out>/test_pv.npz, <out>/test_pd.npz, <out>/test_extra.npz.
-Each holds `x` (N x 256 x 256 x 3 uint8 pictures) and `y` (class numbers).
+Each holds `x` (N x 256 x 256 x 3 uint8 pictures), `y` (class numbers) and `field`
+(True = real-world photo, False = PlantVillage lab photo).
 
 WHY we shrink everything to 256 px now: decoding thousands of big JPEGs every epoch would take
 longer than the training itself on a 4-core CPU. 256 px leaves room for a random 224 px crop.
@@ -86,6 +87,8 @@ def main():
         else:
             test_pv += [(b, c) for b in imgs[:PV_TEST_MAX]]
 
+    lab_count = len(train)   # everything added to `train` after this point is a real-world (field) photo
+
     # --- PlantDoc: real field photos; keep its official test split for testing
     test_pd = []
     for label, split, b in read_parquet_rows(os.path.join(args.data, "pd")):
@@ -105,7 +108,8 @@ def main():
         if not items:
             continue
         x, y = to_arrays(items)
-        np.savez(os.path.join(args.out, name + ".npz"), x=x, y=y)
+        field = np.arange(len(y)) >= lab_count if name == "train" else np.ones(len(y), bool) * (name != "test_pv")
+        np.savez(os.path.join(args.out, name + ".npz"), x=x, y=y, field=field)
         print(f"{name}: {len(y)} images, per class {np.bincount(y, minlength=len(CLASSES)).tolist()}")
 
 
