@@ -75,7 +75,7 @@ html[data-theme=dark] .studio .tbtn:hover{border-color:#3A483F}
 html[data-theme=dark] .studio .toast{background:#2C3A31}
 
 /* ================================================================ SESSIONS view */
-.studio .v-sessions .grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(380px,30vw,470px);gap:20px;padding:20px 28px 24px;height:100%;min-height:720px}
+.studio .v-sessions .grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(340px,30vw,470px);gap:20px;padding:20px 28px 24px;height:100%;min-height:720px}
 .studio .v-sessions .col{display:flex;flex-direction:column;gap:20px;min-height:0;min-width:0}
 
 /* summary strip */
@@ -92,7 +92,15 @@ html[data-theme=dark] .studio .toast{background:#2C3A31}
 .studio .v-sessions .spark{display:flex;align-items:flex-end;gap:3px;height:34px;max-width:240px}
 .studio .v-sessions .spark i{flex:0 1 7px;min-width:3px;border-radius:2px;background:var(--soil);opacity:.8}
 .studio .v-sessions .spark i.dry{opacity:1;background:var(--brown)}
-.studio .v-sessions .grow{flex:1}
+.studio .v-sessions .grow{flex:1;min-width:70px}
+.studio .v-sessions .spark i{min-width:2px}
+/* narrower windows (1280-1500 px): tighten the summary strip so all four numbers fit */
+@media (max-width:1500px){
+  .studio .summary{gap:14px;padding:16px 18px}
+  .studio .big{font-size:34px}
+  .studio .keys{gap:8px}
+  .studio .v-sessions .spark{gap:2px}
+}
 
 /* map */
 .studio .v-sessions .mapp{flex:1 1 300px;position:relative;overflow:hidden;min-height:260px;display:flex;flex-direction:column;background:#EDE9DD}
