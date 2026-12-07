@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tarlAI Studio</title>
+<link rel="icon" href="assets/tarlai-mark.svg">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/studio.css">
+</head>
+<body class="studio">
+  <!-- The page is one row: dark side bar on the left, the chosen view on the right. -->
+  <div class="app">
+    <aside class="side" id="side"></aside>
+    <section class="main" id="main"></section>
+  </div>
+  <div class="toasts" id="toasts"></div>
+
+  <!-- Shared code (same files as the phone app) -->
+  <script src="js/data.js"></script>
+  <script src="js/leaf.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/tr-studio.js"></script>
+  <script src="js/tr-studio-views.js"></script>
+  <script src="js/tr-studio-reports.js"></script>
+  <script src="js/rover.js"></script>
+  <script src="js/fieldmap.js"></script>
+  <!-- Studio shell first, then the views that register themselves with Studio.view() -->
+  <script src="js/studio.js"></script>
+  <script src="js/studio-sessions.js"></script>
+  <script src="js/studio-photos.js"></script>
+  <script src="js/studio-trends.js"></script>
+  <script src="js/studio-reports.js"></script>
+  <script src="js/studio-settings.js"></script>
+</body>
+</html>

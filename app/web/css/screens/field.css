@@ -1,0 +1,119 @@
+/* FIELD screen (map of one mission). Rules copied from mock/field.html, prefixed with .scr-field. */
+
+/* Column layout: header, tabs, map (takes what is left), sheet, then room for the 84px nav bar.
+   On very short phones the whole screen scrolls instead of squashing the map to nothing. */
+.scr-field .f-body{position:absolute;left:0;right:0;top:0;bottom:84px;display:flex;flex-direction:column;padding-top:12px;overflow-y:auto;overflow-x:hidden}
+.scr-field button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scr-field button:active,.scr-field .seg a:active{transform:scale(.97)}
+
+.scr-field .hdr{padding:4px 20px 0;display:flex;align-items:center;gap:10px;flex:none}
+.scr-field .hdr .t{flex:1;min-width:0}
+.scr-field .hdr h1{font-size:22px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-field .hdr p{font-size:13px;color:var(--mute);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-field .iconbtn{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);flex:none}
+
+.scr-field .seg{margin:14px 20px 0;display:flex;background:#E9E5D8;border-radius:14px;padding:3px;flex:none}
+.scr-field .seg a{flex:1;min-width:0;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer;white-space:nowrap}
+.scr-field .seg a .i{font-size:17px}
+.scr-field .seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(20,35,26,.12)}
+
+/* ---- map area */
+.scr-field .f-map{position:relative;flex:1 1 auto;min-height:250px;margin-top:12px;background:#EDE9DD;overflow:hidden;touch-action:none}
+.scr-field .f-map.nomap{touch-action:auto;overflow-y:auto}
+/* The SVG wrapper: leaves a strip at the top for the legend and at the bottom for the sheet's rounded edge. */
+.scr-field .f-zoom{position:absolute;left:0;right:0;top:46px;bottom:28px;transform-origin:0 0;will-change:transform}
+.scr-field .f-map.nomap .f-zoom{position:static;transform:none!important;padding:52px 0 40px}
+.scr-field .f-zoom .fmap{display:block}
+.scr-field .f-zoom .pin{cursor:pointer}
+.scr-field .f-wait{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mute)}
+.scr-field .f-wait .i{font-size:30px;animation:fspin 1.4s linear infinite}
+@keyframes fspin{to{transform:rotate(360deg)}}
+
+.scr-field .legend{position:absolute;left:20px;right:76px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.scr-field .legend span{background:rgba(255,255,255,.92);border-radius:12px;padding:5px 9px;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:5px;color:var(--ink2)}
+.scr-field .legend .f-grad{width:54px;height:8px;border-radius:4px;background:linear-gradient(90deg,rgb(214,226,243),rgb(38,84,160));display:inline-block}
+.scr-field .legend .f-start{width:12px;height:12px;border-radius:50%;background:#fff;border:3.5px solid #14231A;display:inline-block}
+.scr-field .legend .f-line{width:20px;height:0;border-top:3px solid #14231A;border-radius:2px;opacity:.85;display:inline-block}
+.scr-field .legend .f-rov{width:16px;height:16px;border-radius:50%;background:#14231A;display:inline-flex;align-items:center;justify-content:center}
+.scr-field .legend .f-rov .i{font-size:11px;color:var(--sprout);transform:rotate(180deg)}
+
+.scr-field .fab{position:absolute;right:20px;width:44px;height:44px;border-radius:22px;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(20,35,26,.14);z-index:2}
+.scr-field .fab.f-loc{top:12px}
+.scr-field .fab.f-layers{top:64px}
+.scr-field .fab.on{background:var(--night);color:var(--sprout)}
+
+/* ---- empty states (no map / no missions) */
+.scr-field .f-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 28px;color:var(--ink2)}
+.scr-field .f-empty>.i{font-size:40px;color:var(--mute);width:72px;height:72px;border-radius:36px;background:var(--card);display:flex;align-items:center;justify-content:center;margin-bottom:12px}
+.scr-field .f-empty h2{font-size:17px;font-weight:800;color:var(--ink)}
+.scr-field .f-empty p{font-size:13.5px;line-height:1.45;margin-top:4px;max-width:300px}
+.scr-field .f-empty-page{flex:1;justify-content:center}
+.scr-field .f-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;width:100%;margin:16px 0 14px}
+.scr-field .f-tile{position:relative;aspect-ratio:1;border-radius:14px;overflow:hidden;padding:0;outline:3px solid transparent;outline-offset:-3px}
+.scr-field .f-tile img{width:100%;height:100%;object-fit:cover;display:block}
+.scr-field .f-tile .dot{position:absolute;right:6px;top:6px;border:2px solid #fff;width:12px;height:12px}
+.scr-field .f-tile.on{outline-color:var(--sprout)}
+.scr-field .f-allph{height:46px;padding:0 20px;font-size:14.5px}
+
+/* ---- bottom sheet (in the page flow, overlapping the map's bottom edge a little) */
+.scr-field .f-sheet{position:relative;z-index:3;flex:none;margin-top:-28px;background:var(--card);border-radius:28px 28px 0 0;padding:10px 20px 16px;box-shadow:0 -6px 24px rgba(20,35,26,.12)}
+.scr-field .grab{width:38px;height:4px;border-radius:2px;background:#D9D5C8;margin:0 auto 14px}
+.scr-field .row{display:flex;gap:14px;align-items:flex-start}
+.scr-field .ph{width:104px;height:104px;border-radius:18px;overflow:hidden;flex:none;position:relative;padding:0;background:var(--card2)}
+.scr-field .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.scr-field .f-info{flex:1;min-width:0}
+.scr-field .f-sheet h3{font-size:16px;font-weight:800;display:flex;align-items:center;gap:7px}
+.scr-field .f-info h3 .dot{width:10px;height:10px;flex:none}
+.scr-field .score{display:flex;align-items:baseline;gap:6px;margin-top:2px}
+.scr-field .score b{font-size:34px;font-weight:800;letter-spacing:-.03em}
+.scr-field .score span{font-size:13px;color:var(--mute);font-weight:600}
+.scr-field .meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12.5px;color:var(--ink2);font-weight:600}
+.scr-field .meta span{display:flex;align-items:center;gap:4px}.scr-field .meta .i{font-size:16px;color:var(--mute)}
+.scr-field .f-x{width:32px;height:32px;margin:-4px -8px 0 0;border-radius:16px;display:flex;align-items:center;justify-content:center;color:var(--mute);flex:none}
+.scr-field .f-x .i{font-size:20px}
+.scr-field .mix{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:14px;gap:2px;background:var(--line)}
+.scr-field .mix i{min-width:0}
+.scr-field .mixl{display:flex;justify-content:space-between;font-size:11.5px;color:var(--mute);font-weight:600;margin-top:6px}
+.scr-field .mixl span{display:flex;align-items:center;gap:5px}
+.scr-field .f-note{display:flex;gap:8px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--amber-soft);font-size:13px;line-height:1.4;color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.scr-field .f-note .i{font-size:18px;color:var(--amber)}
+.scr-field .acts{display:flex;gap:10px;margin-top:14px}
+.scr-field .acts .btn{height:46px;flex:1;font-size:14.5px;min-width:0;white-space:nowrap}
+.scr-field .acts .btn .i{font-size:19px}
+
+/* summary (no photo selected) */
+.scr-field .f-sumtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.scr-field .f-sum .mix{margin-top:12px}
+.scr-field .f-dry,.scr-field .f-hint{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2);margin-top:10px}
+.scr-field .f-dry .i{font-size:16px;color:var(--soil)}
+.scr-field .f-hint{color:var(--mute);margin-top:6px}.scr-field .f-hint .i{font-size:16px}
+.f-live{display:inline-flex;align-items:center;gap:5px;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--leaf-ink);background:var(--leaf-soft);border-radius:10px;padding:3px 8px;vertical-align:middle}
+.f-live i{width:6px;height:6px;border-radius:50%;background:var(--leaf);animation:flive 1.2s ease-in-out infinite}
+@keyframes flive{50%{opacity:.25}}
+
+/* ---- "other sessions" list in the shell's bottom sheet (App.sheet) */
+.scr-field-sheet .f-pick h2{font-size:18px;font-weight:800;margin:0 4px 10px}
+.scr-field-sheet .f-pickrow{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:8px 10px;border-radius:16px;text-align:left;font:inherit;color:var(--ink);background:none;border:0;cursor:pointer}
+.scr-field-sheet .f-pickrow:active{transform:scale(.98)}
+.scr-field-sheet .f-pickrow.on{background:var(--sprout-soft)}
+.scr-field-sheet .f-pickic{width:40px;height:40px;border-radius:12px;background:var(--card2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex:none;color:var(--leaf-ink)}
+.scr-field-sheet .f-picktx{flex:1;min-width:0;display:flex;flex-direction:column}
+.scr-field-sheet .f-picktx b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-field-sheet .f-picktx small{font-size:12.5px;color:var(--mute);font-weight:600;margin-top:2px}
+.scr-field-sheet .f-pickst{display:flex;gap:8px;font-size:12px;font-weight:700;color:var(--ink2)}
+.scr-field-sheet .f-pickst span{display:flex;align-items:center;gap:3px}
+.scr-field-sheet .f-check{color:var(--leaf);font-size:20px}
+
+/* ---- dark mode: the mockup used a few fixed light colours */
+html[data-theme=dark] .scr-field .seg{background:#1E2922}
+html[data-theme=dark] .scr-field .seg a.on{background:#2C3A31;color:var(--ink);box-shadow:none}
+html[data-theme=dark] .scr-field .f-map{background:#111913}
+html[data-theme=dark] .scr-field .legend span{background:rgba(23,32,26,.92);color:var(--ink2)}
+html[data-theme=dark] .scr-field .legend .f-start{border-color:#DDE6D8;background:#17201A}
+html[data-theme=dark] .scr-field .legend .f-line{border-top-color:#DDE6D8}
+html[data-theme=dark] .scr-field .fab{box-shadow:0 2px 8px rgba(0,0,0,.4)}
+html[data-theme=dark] .scr-field .fab.on{background:var(--sprout);color:var(--night)}
+html[data-theme=dark] .scr-field .f-sheet{box-shadow:0 -6px 24px rgba(0,0,0,.45)}
+html[data-theme=dark] .scr-field .grab{background:#33413A}
+html[data-theme=dark] .scr-field .f-tile .dot{border-color:#17201A}
+html[data-theme=dark] .scr-field .f-note .i{color:#F0C46A}

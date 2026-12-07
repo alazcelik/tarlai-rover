@@ -1,0 +1,124 @@
+/* HOME screen. Copied from the mockup (mock/home.html); every rule starts with .scr-home so it
+   cannot clash with other screens. The phone draws its own status bar, so the dark stage just
+   starts 12px from the top. */
+
+/* The screen scrolls on short phones; the bottom space keeps the last card above the 84px nav bar. */
+.screen.scr-home{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.scr-home .home-wrap{padding-bottom:100px}
+
+/* ---- dark stage with the rover ----
+   --sh = stage height: shrinks a little on short phones so more of the page fits. */
+.scr-home .stage{--sh:clamp(340px,49vh,412px);position:relative;height:var(--sh);border-radius:0 0 34px 34px;overflow:hidden;color:#fff;
+  background:radial-gradient(120% 70% at 50% 8%,#2B4433 0%,#16261C 46%,#0E1812 100%)}
+.scr-home .stage .spot{position:absolute;left:50%;top:0;width:420px;height:330px;transform:translateX(-50%);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(214,236,190,.22),rgba(214,236,190,0))}
+.scr-home .stage .floor{position:absolute;left:50%;top:calc(var(--sh) - 170px);width:340px;height:70px;transform:translateX(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(181,211,52,.16),rgba(181,211,52,0) 70%)}
+/* Image is 1136x813; width follows the room left between the top bar and the title. */
+.scr-home .stage .hero{position:absolute;left:50%;top:64px;width:min(318px,82vw,calc((var(--sh) - 184px) * 1.4));transform:translateX(-50%);
+  filter:drop-shadow(0 18px 22px rgba(0,0,0,.45));pointer-events:none;user-select:none}
+
+.scr-home .top{position:relative;display:flex;align-items:center;justify-content:space-between;padding:12px 20px 0}
+.scr-home .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:18px;letter-spacing:-.01em;color:#fff}
+.scr-home .brand img{width:26px;height:26px}
+.scr-home .iconbtn{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:#fff;font:inherit;cursor:pointer;transition:transform .12s}
+.scr-home .iconbtn:active{transform:scale(.94)}
+
+.scr-home .title{position:absolute;left:24px;right:24px;bottom:22px}
+.scr-home .title h1{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-right:110px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr-home .title p{margin-top:6px;font-size:14.5px;color:rgba(255,255,255,.75);display:flex;align-items:center;gap:8px;min-height:20px}
+.scr-home .live{flex:none;width:8px;height:8px;border-radius:50%;background:var(--sprout);box-shadow:0 0 0 4px rgba(181,211,52,.22)}
+.scr-home .live.mission{animation:home-pulse 1.6s ease-in-out infinite}
+.scr-home .live.paused{background:var(--amber);box-shadow:0 0 0 4px rgba(217,154,30,.22)}
+.scr-home .live.returning{background:var(--soil);box-shadow:0 0 0 4px rgba(91,134,201,.25)}
+.scr-home .live.stopped{background:var(--stop);box-shadow:0 0 0 4px rgba(224,72,58,.25)}
+.scr-home .live.off{background:#7C877F;box-shadow:0 0 0 4px rgba(124,135,127,.22)}
+@keyframes home-pulse{50%{box-shadow:0 0 0 7px rgba(181,211,52,.08)}}
+
+.scr-home .gps{position:absolute;right:24px;bottom:28px;height:30px;padding:0 11px;border-radius:15px;background:rgba(255,255,255,.1);
+  border:1px solid rgba(255,255,255,.14);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.scr-home .gps .i{font-size:17px;color:var(--sprout)}
+.scr-home .gps.none{color:rgba(255,255,255,.6)}
+.scr-home .gps.none .i{color:rgba(255,255,255,.5)}
+
+/* ---- stats strip ---- */
+.scr-home .stats{display:flex;margin:16px 24px 0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 0}
+.scr-home .stat{flex:1;min-width:0;padding:10px 16px 11px}
+.scr-home .stat+.stat{border-left:1px solid var(--line)}
+.scr-home .stat .k{font-size:12px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:4px;white-space:nowrap}
+.scr-home .stat .k .i{font-size:16px}
+.scr-home .stat .v{font-size:20px;font-weight:800;margin-top:4px;letter-spacing:-.01em;white-space:nowrap;min-height:27px;display:flex;align-items:baseline}
+.scr-home .stat .v small{font-size:12px;font-weight:600;color:var(--mute);margin-left:2px}
+.scr-home .bar{height:4px;border-radius:2px;background:#EEEBE1;margin-top:8px;overflow:hidden}
+.scr-home .bar i{display:block;height:100%;border-radius:2px;transition:width .4s,background .4s}
+html[data-theme=dark] .scr-home .bar{background:#26322A}
+
+/* The soil stat is a button: tap = new reading. */
+.scr-home .stat.soil{background:none;border-top:0;border-right:0;border-bottom:0;font:inherit;color:inherit;text-align:left;cursor:pointer;
+  border-radius:0;transition:transform .12s,background .12s}
+.scr-home .stat.soil:active{transform:scale(.97);background:var(--card2)}
+.scr-home .stat .cap{min-height:14px;font-size:10.5px;font-weight:600;color:var(--mute);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-home .stat .cap .i{font-size:12px;margin-right:2px;vertical-align:-1px}
+.scr-home .stat .v.reading{font-size:13px;font-weight:700;color:var(--soil);gap:6px;align-items:center}
+.scr-home .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--soil-soft);border-top-color:var(--soil);animation:home-spin .8s linear infinite;flex:none}
+@keyframes home-spin{to{transform:rotate(360deg)}}
+
+/* ---- big button ---- */
+.scr-home .cta{padding:16px 24px 0}
+.scr-home .cta .btn{width:100%;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:transform .12s}
+.scr-home .cta .btn:active{transform:scale(.97)}
+
+/* ---- last mission card ---- */
+.scr-home .last{margin:14px 24px 0;padding:12px;display:flex;gap:14px;align-items:center;border:1px solid var(--line);
+  width:calc(100% - 48px);font:inherit;color:inherit;text-align:left;cursor:pointer;transition:transform .12s}
+.scr-home .last:active{transform:scale(.98)}
+.scr-home .mini{width:72px;height:72px;border-radius:16px;overflow:hidden;flex:none;background:#DCE7CB;display:flex;align-items:center;justify-content:center}
+.scr-home .mini svg{display:block}
+.scr-home .mini .i{font-size:30px;color:var(--leaf-ink)}
+html[data-theme=dark] .scr-home .mini{background:#1F2E1C}
+.scr-home .last .body{flex:1;min-width:0}
+.scr-home .last h3{font-size:16px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr-home .last .meta{font-size:13px;color:var(--mute);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr-home .last .flags{display:flex;gap:6px;margin-top:7px;flex-wrap:wrap;min-height:24px}
+.scr-home .tag{white-space:nowrap;font-size:12px;font-weight:700;padding:4px 9px;border-radius:10px;display:inline-flex;align-items:center;gap:5px}
+.scr-home .tag.ok{background:var(--leaf-soft);color:var(--leaf-ink)}
+.scr-home .tag.mid{background:var(--amber-soft);color:#8A5E07}
+.scr-home .tag.run{background:var(--sprout-soft);color:var(--leaf-ink)}
+.scr-home .tag.wait{background:var(--card2);color:var(--mute)}
+html[data-theme=dark] .scr-home .tag.mid{color:#F0C46A}
+.scr-home .last .chev{color:var(--mute)}
+
+/* empty state: no missions yet */
+.scr-home .empty{margin:14px 24px 0;padding:18px;border:1.5px dashed var(--line);border-radius:24px;display:flex;gap:14px;align-items:center;color:var(--ink2)}
+.scr-home .empty .ico{width:48px;height:48px;border-radius:16px;background:var(--sprout-soft);display:flex;align-items:center;justify-content:center;flex:none}
+.scr-home .empty .ico .i{color:var(--leaf-ink)}
+.scr-home .empty b{display:block;font-size:15px;font-weight:800;color:var(--ink)}
+.scr-home .empty span.t{font-size:13px;color:var(--mute);margin-top:2px;display:block}
+
+/* ---- bottom sheets (they live outside .scr-home, so they get their own root class) ---- */
+.home-sheet{padding:4px 22px 22px;color:var(--ink)}
+.home-sheet h2{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.home-sheet .sub{font-size:13.5px;color:var(--mute);margin-top:4px}
+.home-sheet label.lbl{display:block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 0 6px}
+.home-sheet input{width:100%;height:50px;border-radius:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);
+  font:inherit;font-size:16px;font-weight:700;padding:0 14px;outline:none}
+.home-sheet input:focus{border-color:var(--leaf)}
+.home-sheet .rows{margin-top:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden}
+.home-sheet .row{display:flex;align-items:center;gap:12px;padding:11px 14px;font-size:14px}
+.home-sheet .row+.row{border-top:1px solid var(--line)}
+.home-sheet .row .i{font-size:20px;color:var(--ink2)}
+.home-sheet .row .k{flex:1;color:var(--ink2);font-weight:600}
+.home-sheet .row .v{font-weight:800;text-align:right}
+.home-sheet .edit{display:inline-flex;align-items:center;gap:4px;margin-top:10px;min-height:44px;padding:0 4px;background:none;border:0;
+  font:inherit;font-size:14px;font-weight:700;color:var(--leaf-ink);cursor:pointer}
+.home-sheet .edit .i{font-size:18px}
+.home-sheet .btn{width:100%;border:0;font:inherit;font-weight:700;font-size:16px;cursor:pointer;margin-top:8px;transition:transform .12s}
+.home-sheet .btn:active{transform:scale(.97)}
+.home-sheet .btn[disabled]{opacity:.6}
+.home-sheet .big-ico{width:56px;height:56px;border-radius:18px;background:var(--amber-soft);display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.home-sheet .big-ico .i{font-size:30px;color:#8A5E07}
+html[data-theme=dark] .home-sheet .big-ico .i{color:#F0C46A}
+.home-sheet p.txt{font-size:15px;line-height:1.5;color:var(--ink2);margin-top:8px}
+.home-sheet ul.txt{margin:12px 0 6px 18px;font-size:14px;line-height:1.6;color:var(--ink2)}

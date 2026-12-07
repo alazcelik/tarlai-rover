@@ -40,6 +40,15 @@ WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 
 app = Flask(__name__, static_folder=None)
 sock = Sock(app)
+
+
+@app.after_request
+def _allow_the_app(response):
+    # The tarlAI phone app and Studio are not served by this rover, so the browser inside
+    # them would block their requests (photos, soil readings) without this header.
+    # Only devices on the rover's own Wi-Fi can reach this server anyway.
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    return response
 rover = None                 # created in main()
 _client_ids = itertools.count(1)
 

@@ -1,0 +1,104 @@
+/* Photos screen (js/screens/photos.js). Every rule starts with .scr-photos so it can't touch other screens.
+   Layout: header stays put, everything under it scrolls, with room at the bottom for the 84px nav bar. */
+.scr-photos{display:flex;flex-direction:column}
+.scr-photos button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+/* ---------- header */
+.scr-photos .hdr{flex:none;padding:12px 20px 0;min-height:56px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.scr-photos .hdr h1{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.scr-photos .hdr .acts{display:flex;gap:8px;align-items:center}
+.scr-photos .iconbtn{position:relative;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);color:var(--ink);transition:transform .1s}
+.scr-photos .iconbtn::after{content:'';position:absolute;inset:-3px}      /* 46px touch area */
+.scr-photos .iconbtn:active{transform:scale(.94)}
+.scr-photos .iconbtn.busy .i{animation:scr-photos-spin 1s linear infinite;color:var(--leaf-ink)}
+/* select mode: "3 selected"  [Cancel] [Delete] */
+.scr-photos .hdr.sel{align-items:center}
+.scr-photos .hdr.sel h1{font-size:24px}
+.scr-photos .hdr.sel .ttl{min-width:0}
+.scr-photos .hdr.sel p{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:1px}
+.scr-photos .txtbtn{height:40px;padding:0 15px;border-radius:20px;display:flex;align-items:center;gap:5px;font-size:14px;font-weight:700;background:var(--card);border:1px solid var(--line)!important;color:var(--ink);white-space:nowrap;transition:transform .1s}
+.scr-photos .txtbtn .i{font-size:19px}
+.scr-photos .txtbtn:active{transform:scale(.97)}
+.scr-photos .txtbtn.danger{background:var(--stop);border-color:var(--stop)!important;color:#fff}
+.scr-photos .txtbtn:disabled{opacity:.4;pointer-events:none}
+
+/* ---------- scrolling part */
+.scr-photos .body{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-bottom:104px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+
+/* ---------- summary card (mockup) */
+.scr-photos .sum{margin:14px 20px 0;padding:14px 16px;background:var(--card);border-radius:20px;border:1px solid var(--line)}
+.scr-photos .sum .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.scr-photos .sum .top b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.scr-photos .sum .top span{font-size:12.5px;color:var(--mute);font-weight:600;white-space:nowrap}
+.scr-photos .stack{display:flex;gap:3px;height:10px;margin-top:12px}
+.scr-photos .stack i{border-radius:5px;display:block}
+.scr-photos .stack.wait i{background:var(--line);animation:scr-photos-pulse 1.2s ease-in-out infinite}
+.scr-photos .keys{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:9px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.scr-photos .keys.mute{color:var(--mute)}
+.scr-photos .keys span{display:flex;align-items:center;gap:5px}
+.scr-photos .sum .live{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;font-weight:700;color:var(--leaf-ink)}
+.scr-photos .sum .live .dot{background:var(--leaf);animation:scr-photos-pulse 1.2s ease-in-out infinite}
+
+/* ---------- filter chips (scroll sideways if a long session name does not fit) */
+.scr-photos .filters{display:flex;gap:8px;padding:14px 20px 0;overflow-x:auto;scrollbar-width:none}
+.scr-photos .filters::-webkit-scrollbar{display:none}
+.scr-photos .filters .chip{flex:none;position:relative;font-size:13px;font-weight:600;color:var(--ink2);border:1px solid var(--line);transition:transform .1s}
+.scr-photos .filters .chip::after{content:'';position:absolute;left:0;right:0;top:-7px;bottom:-7px}   /* 44px touch area */
+.scr-photos .filters .chip:active{transform:scale(.97)}
+.scr-photos .filters .chip .i{font-size:17px}
+.scr-photos .filters .chip .nm{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scr-photos .filters .chip .x{font-size:16px;margin:0 -4px 0 -1px;position:relative;z-index:1;opacity:.75}
+.scr-photos .filters .chip.on{background:var(--night);color:#fff;border-color:var(--night)}
+html[data-theme=dark] .scr-photos .filters .chip.on{background:var(--sprout);color:var(--night);border-color:var(--sprout)}
+
+/* ---------- groups + grid */
+.scr-photos .day{padding:18px 20px 8px;font-size:13px;font-weight:700;color:var(--mute);display:flex;justify-content:space-between;gap:12px}
+.scr-photos .day .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.scr-photos .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 20px}
+/* Mockup tile is 170 x 150 on a 390 px phone: keep that shape on any width. */
+.scr-photos .ph{position:relative;display:block;width:100%;aspect-ratio:170/150;border-radius:18px;overflow:hidden;background:#ddd;padding:0;text-align:left;transition:transform .1s}
+.scr-photos .ph:active{transform:scale(.97)}
+.scr-photos .ph img{width:100%;height:100%;object-fit:cover;display:block;animation:scr-photos-in .25s ease-out}
+.scr-photos .ph.loading{background:var(--line);animation:scr-photos-pulse 1.4s ease-in-out infinite}
+.scr-photos .badge{position:absolute;left:8px;bottom:8px;height:26px;padding:0 9px 0 7px;border-radius:13px;background:rgba(255,255,255,.94);color:var(--ink);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800}
+.scr-photos .soil{position:absolute;right:8px;top:8px;height:24px;padding:0 8px 0 5px;border-radius:12px;background:rgba(20,35,26,.62);color:#fff;display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700}
+.scr-photos .soil .i{font-size:14px}
+.scr-photos .h-none{background:var(--mute)}
+html[data-theme=dark] .scr-photos .ph{background:#26322A}
+html[data-theme=dark] .scr-photos .badge{background:rgba(23,32,26,.92);color:var(--ink)}
+
+/* select mode: a round tick top-left of every tile, a ring around picked ones */
+.scr-photos .tick{display:none;position:absolute;left:8px;top:8px;width:28px;height:28px;border-radius:14px;background:rgba(20,35,26,.45);color:#fff;align-items:center;justify-content:center}
+.scr-photos .tick .i{font-size:24px}
+.scr-photos.selecting .tick{display:flex}
+.scr-photos .ph.picked{box-shadow:inset 0 0 0 3px var(--sprout)}
+.scr-photos .ph.picked img{transform:scale(.92);border-radius:12px;transition:transform .15s}
+.scr-photos .ph.picked .tick{background:var(--sprout);color:var(--night)}
+
+/* ---------- waiting / empty */
+.scr-photos .more{height:1px}
+.scr-photos .wait-msg{display:flex;align-items:center;justify-content:center;gap:8px;padding:48px 20px;font-size:14px;font-weight:600;color:var(--mute)}
+.scr-photos .spin{animation:scr-photos-spin 1s linear infinite}
+.scr-photos .empty{margin:24px 20px 0;padding:32px 24px;text-align:center;background:var(--card);border:1px dashed var(--line);border-radius:20px}
+.scr-photos .empty .ic{width:56px;height:56px;border-radius:28px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;background:var(--card2);color:var(--mute)}
+.scr-photos .empty .ic .i{font-size:28px}
+.scr-photos .empty.good .ic{background:var(--leaf-soft);color:var(--leaf-ink)}
+.scr-photos .empty b{display:block;font-size:16px;font-weight:800}
+.scr-photos .empty p{margin-top:6px;font-size:13.5px;line-height:1.45;color:var(--ink2);font-weight:500}
+
+@keyframes scr-photos-spin{to{transform:rotate(360deg)}}
+@keyframes scr-photos-pulse{50%{opacity:.55}}
+@keyframes scr-photos-in{from{opacity:0}}
+
+/* ---------- "choose a session" bottom sheet (lives outside the screen, so it has its own prefix) */
+.phs-sheet{padding:4px 16px 16px}
+.phs-sheet h2{font-size:18px;font-weight:800;padding:4px 4px 10px}
+.phs-sheet .phs-row{width:100%;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 10px;border-radius:16px;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;transition:transform .1s}
+.phs-sheet .phs-row:active{transform:scale(.98);background:var(--card2)}
+.phs-sheet .phs-row.on{background:var(--sprout-soft)}
+.phs-sheet .ic{flex:none;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;background:var(--card2);color:var(--ink2)}
+.phs-sheet .ic .i{font-size:20px}
+.phs-sheet .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.phs-sheet .tx b{font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phs-sheet .tx small{font-size:12.5px;font-weight:600;color:var(--mute)}
+.phs-sheet .ok{color:var(--leaf-ink)}

@@ -1,0 +1,48 @@
+/* "Can't reach the rover" screen (mock/offline.html). Every rule starts with .scr-offline so it can't leak. */
+
+/* A column that fills the screen: picture + text at the top, buttons pushed to the bottom.
+   On short phones it simply scrolls instead of the buttons covering the steps. */
+.scr-offline .scroll{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;min-height:0;padding-top:12px}
+.scr-offline .wrap{padding:0 28px}
+
+/* Greyed-out rover with a "no Wi-Fi" bubble */
+.scr-offline .art{position:relative;height:214px;margin-top:6px;flex:none}
+.scr-offline .art img{position:absolute;left:50%;top:14px;width:220px;transform:translateX(-50%);filter:grayscale(1) contrast(.9) brightness(1.15);opacity:.55}
+.scr-offline .art .bub{position:absolute;left:69%;top:18px;width:64px;height:64px;border-radius:32px;background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(20,35,26,.12)}
+.scr-offline .art .bub .i{font-size:30px;color:var(--ink2)}
+
+.scr-offline h1{font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.scr-offline .sub{font-size:15px;color:var(--ink2);margin-top:8px;line-height:1.45}
+
+/* The three things to check */
+.scr-offline .steps{margin-top:22px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden}
+.scr-offline .step{display:flex;gap:14px;align-items:center;padding:12px 16px}
+.scr-offline .step+.step{border-top:1px solid var(--line)}
+.scr-offline .n{width:28px;height:28px;border-radius:14px;background:var(--sprout-soft);color:var(--leaf-ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.scr-offline .step b{font-size:14.5px;font-weight:700;display:block}
+.scr-offline .step span{font-size:12.5px;color:var(--mute);overflow-wrap:anywhere}
+
+/* Buttons: in the mockup they sit 30px above the bottom edge. margin-top:auto pushes them down
+   when there is room; when there isn't, they just follow the steps. */
+.scr-offline .btns{margin-top:auto;padding:24px 28px 30px;display:flex;flex-direction:column;gap:10px;flex:none}
+.scr-offline button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scr-offline .btns .btn{width:100%;border:none;transition:transform .12s}
+.scr-offline .btns .btn.ghost{border:1.5px solid var(--line)}
+.scr-offline .btns .btn:active{transform:scale(.97)}
+.scr-offline .btns .btn.busy{opacity:.75}
+.scr-offline .retry{font-size:12.5px;color:var(--mute);text-align:center;margin-top:2px;min-height:17px}
+
+/* Small "turn the demo connection back on" link, only in demo mode */
+.scr-offline .demo-on{align-self:center;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;background:none;border:none;
+  color:var(--leaf-ink);font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.scr-offline .demo-on .i{font-size:18px}
+.scr-offline .demo-on:active{transform:scale(.97)}
+
+/* Spinning icon while "Trying…" */
+.scr-offline .spin{animation:scr-offline-spin 1s linear infinite}
+@keyframes scr-offline-spin{to{transform:rotate(360deg)}}
+
+/* Dark mode (tr_offline_tr_dark.png): rover darker instead of washed out, soft bubble without shadow */
+html[data-theme=dark] .scr-offline .art img{filter:grayscale(1) brightness(.9);opacity:.5}
+html[data-theme=dark] .scr-offline .art .bub{background:var(--card);box-shadow:none}
+html[data-theme=dark] .scr-offline .btns .btn.ghost{border-color:#33413A}

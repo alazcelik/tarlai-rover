@@ -26,7 +26,7 @@ const FIELD = (() => {
   const W = 12, H = 7.2, ROWS = 5;
   const rowY = i => 1.2 + i * 1.3;           // centre line of crop row i
   const laneY = i => rowY(i) - 0.65;         // where the rover drives for row i
-  const X0 = 0.5, X1 = 11.5, R = 0.65;       // lane start/end, U-turn radius
+  const X0 = 0.9, X1 = 11.1, R = 0.65;       // lane start/end, U-turn radius
 
   // The planned route as a list of points, about every 10 cm.
   const pts = [];

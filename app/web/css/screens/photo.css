@@ -1,0 +1,132 @@
+/* Photo viewer. Dark picture area on top (same in light and dark mode, like a camera app),
+   a paper-coloured card underneath that scrolls. */
+.scr-photo{background:#0E1511}
+
+/* ---------- picture area ---------- */
+.scr-photo .ph-stage{position:absolute;left:0;right:0;top:0;height:50%;min-height:300px;background:#0E1511;overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+/* blurred copy of the photo fills the empty bands around the picture */
+.scr-photo .ph-bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(24px) brightness(.45) saturate(1.2);opacity:.9}
+.scr-photo .ph-bg:not([src]),.scr-photo .ph-a:not([src]),.scr-photo .ph-b img:not([src]){visibility:hidden}
+/* the photo and the colour map sit exactly on top of each other, so the split lines up */
+.scr-photo .ph-a,.scr-photo .ph-b,.scr-photo .ph-b img{position:absolute;left:0;top:0;width:100%;height:100%}
+.scr-photo .ph-a,.scr-photo .ph-b img{object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.scr-photo .ph-b{clip-path:inset(0 0 0 var(--split));display:none}
+.scr-photo .m-map .ph-b{display:block;clip-path:none}
+.scr-photo .m-map .ph-a{visibility:hidden}
+.scr-photo .m-compare .ph-b{display:block}
+.scr-photo .ph-split{position:absolute;top:0;bottom:0;left:var(--split);width:3px;background:#fff;transform:translateX(-1.5px);display:none;pointer-events:none;
+  box-shadow:0 0 6px rgba(0,0,0,.35)}
+.scr-photo .ph-split i{position:absolute;top:50%;left:50%;width:40px;height:40px;border-radius:20px;background:#fff;color:#14231A;transform:translate(-50%,-50%);
+  box-shadow:0 2px 10px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}
+.scr-photo .ph-split .i{font-size:22px}
+.scr-photo .m-compare .ph-split{display:block}
+.scr-photo .ph-tag{position:absolute;bottom:74px;display:none;font-size:11.5px;font-weight:700;color:#fff;background:rgba(14,21,17,.6);border-radius:10px;padding:4px 9px;pointer-events:none}
+.scr-photo .ph-tag.l{left:12px}.scr-photo .ph-tag.r{right:12px}
+.scr-photo .m-compare .ph-tag{display:block}
+/* small slide when swiping to the next / previous photo */
+.scr-photo .ph-a.slideR{animation:phInR .28s ease-out}
+.scr-photo .ph-a.slideL{animation:phInL .28s ease-out}
+@keyframes phInR{from{transform:translateX(40px);opacity:0}}
+@keyframes phInL{from{transform:translateX(-40px);opacity:0}}
+
+.scr-photo .ph-wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:rgba(255,255,255,.8);display:none}
+.scr-photo .ph-wait .i{font-size:34px;animation:phSpin 1s linear infinite}
+.scr-photo .loading .ph-wait{display:block}
+@keyframes phSpin{to{transform:rotate(360deg)}}
+
+/* glass buttons floating on the picture */
+.scr-photo .ph-glass{background:rgba(14,21,17,.52);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);color:#fff}
+.scr-photo button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.scr-photo button.ph-glass{color:#fff}
+.scr-photo .ph-round{width:44px;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .12s}
+.scr-photo .ph-round:active,.scr-photo .ph-btn:active,.scr-photo .ph-th:active,.scr-photo .ph-tog button:active{transform:scale(.95)}
+.scr-photo .ph-top{position:absolute;left:0;right:0;top:0;padding:12px 14px 0;display:flex;align-items:center;gap:10px}
+.scr-photo .ph-title{flex:1;min-width:0;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px}
+.scr-photo .ph-title b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-photo .ph-title small{font-size:12px;font-weight:700;color:rgba(255,255,255,.6);flex:none}
+.scr-photo .ph-arrow{position:absolute;top:50%;margin-top:-22px}
+.scr-photo .ph-arrow.l{left:10px}.scr-photo .ph-arrow.r{right:10px}
+.scr-photo .m-compare .ph-arrow{opacity:.75}
+
+.scr-photo .ph-tog{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);display:flex;border-radius:16px;padding:3px;white-space:nowrap}
+.scr-photo .ph-tog button{height:36px;padding:0 11px;border-radius:13px;display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;color:rgba(255,255,255,.78);transition:background .15s}
+.scr-photo .ph-tog button .i{font-size:17px}
+.scr-photo .ph-tog button.on{background:#fff;color:#14231A}
+
+.scr-photo .broken .ph-a{display:none}
+.scr-photo .broken::after{content:'';position:absolute;inset:0;background:radial-gradient(circle,rgba(255,255,255,.06),transparent 60%)}
+
+/* ---------- card area ---------- */
+.scr-photo .ph-card{position:absolute;left:0;right:0;bottom:0;top:calc(max(50%, 300px) - 20px);background:var(--paper);border-radius:24px 24px 0 0;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.scr-photo .ph-body{padding:16px 16px 28px;display:flex;flex-direction:column;gap:12px;color:var(--mute);font-size:13px}
+.scr-photo .ph-sec{background:var(--card);border-radius:20px;padding:16px;color:var(--ink)}
+.scr-photo .ph-head{display:flex;align-items:center;justify-content:space-between}
+.scr-photo .ph-status{height:30px;padding:0 12px;border-radius:15px;display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:800}
+.scr-photo .ph-status.h-ok{background:var(--leaf-soft);color:var(--leaf-ink)}
+.scr-photo .ph-status.h-mid{background:var(--amber-soft);color:#8A5E07}
+.scr-photo .ph-status.h-bad{background:var(--brown-soft);color:#7A3F1A}
+.scr-photo .ph-status.h-none{background:var(--card2);color:var(--ink2);border:1px solid var(--line)}
+.scr-photo .dot.h-none{background:var(--mute)}
+.scr-photo .ph-score{display:flex;align-items:baseline;gap:8px;margin-top:12px}
+.scr-photo .ph-score b{font-size:54px;font-weight:800;letter-spacing:-.03em;line-height:.95}
+.scr-photo .ph-score span{font-size:14px;color:var(--mute);font-weight:600}
+.scr-photo .ph-mix{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin-top:16px}
+.scr-photo .ph-mix i{border-radius:2px}
+.scr-photo .ph-keys{display:flex;justify-content:space-between;margin-top:8px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.scr-photo .ph-keys span{display:flex;align-items:center;gap:5px}
+.scr-photo .ph-noplant{display:flex;gap:12px;margin-top:12px;align-items:flex-start}
+.scr-photo .ph-noplant>.i{font-size:30px;color:var(--mute);flex:none}
+.scr-photo .ph-noplant b{font-size:17px;font-weight:800}
+.scr-photo .ph-noplant p{font-size:13px;color:var(--ink2);margin-top:3px;line-height:1.4}
+
+.scr-photo .ph-facts{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.scr-photo .ph-facts div{display:grid;grid-template-columns:24px 1fr;column-gap:6px;min-width:0}
+.scr-photo .ph-facts .i{grid-row:1/4;font-size:19px;color:var(--mute);margin-top:1px}
+.scr-photo .ph-facts small{font-size:12px;color:var(--mute);font-weight:600}
+.scr-photo .ph-facts b{font-size:16px;font-weight:800;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scr-photo .ph-facts em{font-style:normal;font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.scr-photo .ph-insight{display:flex;gap:10px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.scr-photo .ph-insight .i{font-size:20px;color:var(--amber);flex:none}
+.scr-photo .ph-insight p{font-size:13.5px;color:var(--ink2);line-height:1.45;font-weight:500}
+
+.scr-photo .ph-lab{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.scr-photo .ph-notetext{font-size:14.5px;line-height:1.45;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.scr-photo .ph-notetext.empty{font-size:13px;color:var(--mute)}
+.scr-photo .ph-btn{margin-top:12px;height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);display:inline-flex;align-items:center;gap:7px;
+  font-size:14px;font-weight:700;color:var(--ink);transition:transform .12s}
+.scr-photo .ph-btn .i{font-size:19px}
+
+.scr-photo .ph-strip{display:flex;gap:8px;overflow-x:auto;margin:0 -4px;padding:0 4px}
+.scr-photo .ph-th{flex:0 0 calc((100% - 16px) / 3);min-width:90px;text-align:left;transition:transform .12s}
+.scr-photo .ph-th img{width:100%;height:68px;object-fit:cover;border-radius:12px;display:block;background:var(--card2)}
+.scr-photo .ph-th span{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--ink2);margin-top:5px;white-space:nowrap}
+.scr-photo .ph-th b{font-weight:800;color:var(--ink)}
+.scr-photo .ph-first{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;color:var(--ink2);background:var(--card2);border-radius:14px;padding:12px}
+.scr-photo .ph-first .i{font-size:19px;color:var(--leaf)}
+.scr-photo .ph-mute{font-size:13px;color:var(--mute)}
+
+.scr-photo .ph-honest{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--mute);font-weight:600;padding:4px 0 0;text-align:center}
+.scr-photo .ph-honest .i{font-size:16px}
+
+/* photo that no longer exists */
+.scr-photo .ph-gone{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#E8EDE4;padding:30px;text-align:center}
+.scr-photo .ph-gone>.i{font-size:48px;color:#86948A}
+.scr-photo .ph-gone b{font-size:18px}
+.scr-photo .ph-gone p{font-size:14px;color:#9DB2A1}
+.scr-photo .ph-gone .ph-btn{color:#fff;border-color:#33413A}
+
+/* "more" menu lives in the shell's bottom sheet, outside .scr-photo */
+.ph-menu{display:flex;flex-direction:column;padding:4px 0 8px}
+.ph-menu button{font:inherit;background:none;border:0;cursor:pointer;height:54px;display:flex;align-items:center;gap:14px;padding:0 8px;border-radius:14px;
+  font-size:16px;font-weight:700;color:var(--ink);text-align:left}
+.ph-menu button .i{font-size:23px;color:var(--ink2)}
+.ph-menu button:active{background:var(--card2);transform:scale(.98)}
+.ph-menu button.bad,.ph-menu button.bad .i{color:var(--stop)}
+
+/* ---------- dark mode ---------- */
+html[data-theme=dark] .scr-photo .ph-status.h-mid{color:#F0C46A}
+html[data-theme=dark] .scr-photo .ph-status.h-bad{color:#E0A27A}
+html[data-theme=dark] .scr-photo .ph-btn{border-color:#33413A}
