@@ -7,10 +7,9 @@ here, what was decided and why, and the mistakes not to repeat. Written at the e
 
 ## Working with the owner
 
-- A student in Türkiye (Europe/Istanbul time) building this on their own. A biology teacher looks over the code.
-  They write short, casual messages ("bro", "gng", typos). Answer the same way: plain words, short, friendly.
-- New to electronics and soldering, learning fast. When something was "way too complicated", what worked was
-  **one picture per step, in soldering order**, with hole names (column letter + row number) for every wire.
+- Answer in plain words: short and friendly, no jargon dumps.
+- When something was "way too complicated", what worked was **one picture per step, in soldering order**, with
+  hole names (column letter + row number) for every wire.
 - They build while we talk, so the physical board can be ahead of the design. When they report a difference
   ("the servo header is at N, not M"), **change the design to match the board**, never ask them to re-solder,
   and never move anything they already soldered (the Pi socket was soldered first and is fixed).
