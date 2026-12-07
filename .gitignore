@@ -1,19 +1,17 @@
-# Python
-__pycache__/
-*.pyc
-.venv/
-venv/
 
+!hardware/**/*.csv
+# Editors / OS
 # Leaf checker: your photo library, results and saved rover address stay local
+# Python
+# hardware wire lists, netlists and parts lists are design files: keep them
+*.csv
+*.pyc
+.DS_Store
+.idea/
+.venv/
+.vscode/
+Thumbs.db
+__pycache__/
 desktop/library/
 desktop/settings.json
-*.csv
-
-# Editors / OS
-.vscode/
-.idea/
-Thumbs.db
-.DS_Store
-
-# hardware wire lists, netlists and parts lists are design files: keep them
-!hardware/**/*.csv
+venv/
