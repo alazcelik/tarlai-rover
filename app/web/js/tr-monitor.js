@@ -47,4 +47,7 @@ Object.assign(I18N_TR, {
   "Take photo": "Fotoğraf çek",
   "Taking photo…": "Fotoğraf çekiliyor…",
   "Couldn't take photo": "Fotoğraf çekilemedi",
+  "GPS map": "GPS haritası",
+  "Rover offline · showing field map": "Robot çevrimdışı · tarla haritası gösteriliyor",
+  "Rover ready · start a mission to scan the rows": "Robot hazır · sıraları taramak için görev başlat",
 });

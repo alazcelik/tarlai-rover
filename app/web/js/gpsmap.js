@@ -57,14 +57,14 @@ const GpsMap = (() => {
   }
 
   function mount(el, opts = {}) {
-    const o = Object.assign({ live: false, interactive: true, height: null, satellite: false, onPin: null }, opts);
+    const o = Object.assign({ live: false, interactive: true, height: null, satellite: false, onPin: null, fitPadding: null, followBtn: false }, opts);
     const showCoords = o.coords != null ? o.coords : o.interactive;
     const id = 'gm' + (++uid);
     let session = o.session || null;
 
     if (typeof L === 'undefined') {           // Leaflet missing: say so instead of crashing the screen
       el.innerHTML = `<div class="gpsmap gm-off gm-nolib"${o.height ? ` style="height:${o.height}px"` : ''}></div>`;
-      return { update() {}, setSession() {}, destroy() { el.innerHTML = ''; }, map: null };
+      return { update() {}, setSession() {}, setFitPadding() {}, fit() {}, destroy() { el.innerHTML = ''; }, map: null };
     }
 
     // ---- the box ----
@@ -77,6 +77,7 @@ const GpsMap = (() => {
       ${o.interactive ? `<div class="gm-ctl">
         <button type="button" data-z="in" aria-label="${esc(t('Zoom in'))}"><span class="i">add</span></button>
         <button type="button" data-z="out" aria-label="${esc(t('Zoom out'))}"><span class="i">remove</span></button>
+        ${o.followBtn ? `<button type="button" data-z="follow" aria-label="${esc(t('Follow the rover'))}"><span class="i">my_location</span></button>` : ''}
         <button type="button" data-z="fit" aria-label="${esc(t('Show whole field'))}"><span class="i">center_focus_strong</span></button>
       </div>` : ''}`;
     el.appendChild(box);
@@ -104,9 +105,31 @@ const GpsMap = (() => {
     const fieldBounds = L.latLngBounds(lls([[0, 0], [W, 0], [W, H], [0, H]]));
     const pad = o.interactive ? 22 : 14;
     // Once the user has zoomed or dragged, we stop re-fitting the view on resize.
-    let userMoved = false, fitting = false;
-    function refit(animate) { fitting = true; map.fitBounds(fieldBounds, { padding: [pad, pad], animate: !!animate }); fitting = false; }
-    map.on('dragstart zoomstart', () => { if (!fitting) userMoved = true; });
+    let userMoved = false, fitting = false, following = false, autoPanning = false;
+    let fitPadding = o.fitPadding || null;
+    const followEl = box.querySelector('[data-z="follow"]');
+    function setFollow(on) { following = !!on; if (followEl) followEl.classList.toggle('on', following); }
+    function refit(animate) {
+      fitting = true;
+      if (fitPadding) {
+        map.fitBounds(fieldBounds, {
+          paddingTopLeft: [fitPadding.left ?? pad, fitPadding.top ?? pad],
+          paddingBottomRight: [fitPadding.right ?? pad, fitPadding.bottom ?? pad],
+          animate: !!animate,
+        });
+      } else {
+        map.fitBounds(fieldBounds, { padding: [pad, pad], animate: !!animate });
+      }
+      fitting = false;
+    }
+    map.on('dragstart', () => {
+      if (fitting || autoPanning) return;
+      userMoved = true;
+      if (following) setFollow(false);
+    });
+    map.on('zoomstart', () => {
+      if (!fitting && !autoPanning) userMoved = true;
+    });
     refit();
 
     // ---- tiles + "are we online?" ----
@@ -225,6 +248,11 @@ const GpsMap = (() => {
         const svgR = elr.querySelector('svg');
         svgR.style.transform = `rotate(${screenAngle(map, pos.x, pos.y, pos.heading || 0).toFixed(1)}deg)`;
       }
+      if (following && show) {
+        autoPanning = true;
+        map.panTo(at, { animate: true, duration: 0.45 });
+        setTimeout(() => { autoPanning = false; }, 500);
+      }
     }
 
     // ---- coordinates chip: where the rover is (live) or the field corner ----
@@ -240,7 +268,7 @@ const GpsMap = (() => {
     // The map's size can change (screen rotates, card appears) - Leaflet must be told.
     let ro = null;
     if (window.ResizeObserver) {
-      ro = new ResizeObserver(() => { map.invalidateSize(false); if (!userMoved) refit(); });
+      ro = new ResizeObserver(() => { map.invalidateSize(false); if (!userMoved && !following) refit(); });
       ro.observe(box);
     }
     map.on('zoomend', () => updateRover());
@@ -250,7 +278,24 @@ const GpsMap = (() => {
       if (!b) return;
       if (b.dataset.z === 'in') map.zoomIn();
       else if (b.dataset.z === 'out') map.zoomOut();
-      else { userMoved = false; refit(true); }
+      else if (b.dataset.z === 'follow') {
+        setFollow(!following);
+        if (following) {
+          const st = o.live && Rover.get() ? Rover.state : null;
+          const pos = st && st.connected && st.pos ? st.pos : null;
+          if (pos) {
+            autoPanning = true;
+            userMoved = true;
+            map.setView(ll(pos.x, pos.y), Math.max(map.getZoom(), 20), { animate: true });
+            map.once('moveend', () => { autoPanning = false; });
+            setTimeout(() => { autoPanning = false; }, 600);
+          }
+        }
+      } else {
+        setFollow(false);
+        userMoved = false;
+        refit(true);
+      }
     });
     // Leaflet must not see clicks on our buttons/chips as map clicks or drags.
     box.querySelectorAll('.gm-ctl, .gm-chip').forEach(n => { L.DomEvent.disableClickPropagation(n); L.DomEvent.disableScrollPropagation(n); });
@@ -274,7 +319,11 @@ const GpsMap = (() => {
       map,
       update,
       setSession,
-      fit: () => { userMoved = false; refit(); },
+      setFitPadding(fp) {
+        fitPadding = fp || null;
+        if (!userMoved && !following) refit(false);
+      },
+      fit: () => { setFollow(false); userMoved = false; refit(true); },
       destroy() {
         clearTimeout(offTimer); clearInterval(retryTimer);
         window.removeEventListener('online', onOnline);

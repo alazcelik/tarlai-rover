@@ -42,6 +42,7 @@ Object.assign(I18N_TR, {
   "Missions aren't ready yet": "Görevler henüz hazır değil",
   "This rover's software can't drive missions yet. It needs GPS and self-driving on the rover.": "Bu robotun yazılımı henüz görev sürüşü yapamıyor. Bunun için robotta GPS ve kendi kendine sürüş gerekiyor.",
   "You can still watch the camera and move it on the Monitor screen.": "Yine de İzle ekranında kamerayı izleyip yönünü değiştirebilirsin.",
+  "You can still see the field map and take photos on the Monitor screen.": "Yine de İzle ekranında tarla haritasını görebilir ve fotoğraf çekebilirsin.",
   "Tap Soil on this screen to take a soil reading.": "Toprak ölçmek için bu ekrandaki Toprak kutusuna dokun.",
   "OK": "Tamam",
 });

@@ -53,7 +53,7 @@
   function signalWord(s) { return s == null ? '—' : s >= 70 ? t('Good') : s >= 40 ? t('Fair') : t('Weak'); }
 
   // ---------------------------------------------------------------- render
-  function render(el) {
+  function render(el, params = {}) {
     if (gmap) { try { gmap.destroy(); } catch (e) {} }
     gmap = null; mapSid = undefined; mapPos = ''; mapAt = 0;
     root = el;
@@ -116,6 +116,9 @@
     renderMore();
     const st = roverState();
     if (st) update(st);
+    if (params && params.start && !missionActive(st)) {
+      setTimeout(() => { if (root) openStartSheet(); }, 40);
+    }
   }
 
   // ---------------------------------------------------------------- live values
@@ -156,7 +159,7 @@
     if (mode !== lastMode) {
       lastMode = mode;
       $('[data-act=main]', root).innerHTML = mode === 'watch'
-        ? `<span class="i f">videocam</span>${esc(t('Watch mission'))}`
+        ? `<span class="i f">near_me</span>${esc(t('Watch mission'))}`
         : `<span class="i f">play_arrow</span>${esc(t('Start mission'))}`;
       renderLast();     // the "running" tag on the card follows the mission
       renderMore();
@@ -579,7 +582,7 @@
         <h2>${esc(t("Missions aren't ready yet"))}</h2>
         <p class="txt">${esc(t("This rover's software can't drive missions yet. It needs GPS and self-driving on the rover."))}</p>
         <ul class="txt">
-          <li>${esc(t('You can still watch the camera and move it on the Monitor screen.'))}</li>
+          <li>${esc(t('You can still see the field map and take photos on the Monitor screen.'))}</li>
           <li>${esc(t('Tap Soil on this screen to take a soil reading.'))}</li>
         </ul>
         <button class="btn dark" data-act="ok">${esc(t('OK'))}</button>

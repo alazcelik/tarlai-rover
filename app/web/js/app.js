@@ -9,7 +9,7 @@ const App = (() => {
   let root, layer;
 
   const NAV = [
-    ['home', 'home', 'Home'], ['monitor', 'videocam', 'Monitor'],
+    ['home', 'home', 'Home'], ['monitor', 'near_me', 'Monitor'],
     ['field', 'map', 'Field'], ['photos', 'photo_library', 'Photos'],
   ];
 

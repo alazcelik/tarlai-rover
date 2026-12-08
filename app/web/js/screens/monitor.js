@@ -1,14 +1,9 @@
-// MONITOR: the live mission view (like a drone app). Landscape first, with a portrait layout too.
-// The camera picture fills the screen; status chips, a mini map, the mission card and the buttons float on top.
-// Everything is filled in from Rover.state in update() (~5x per second) - render() only builds the skeleton.
+// MONITOR: live mission GPS map screen.
+// Full-bleed interactive GpsMap with floating status chips, coordinates, mission progress card,
+// pause/resume/return/start controls and emergency STOP. Built in the original tarlAI UI style.
 (() => {
-  let root = null, offs = [], toastTimer = 0, flashTimer = 0, lastMapAt = 0, mapSid = null, ctrlKey = '', drag = null, lookAt = 0;
-  let retryTimer = 0, retryCount = 0, streamOk = false, streamSeq = 0, blobUrl = null, renderToken = 0, snapping = false, prevCamera = null;
+  let root = null, gmap = null, offs = [], toastTimer = 0, lastMapAt = 0, mapSid = undefined, ctrlKey = '', lastPosKey = '', snapping = false;
 
-  const assetUrl = p => (typeof window.assetUrl === 'function' ? window.assetUrl(p) : p);
-  const streamUrl = base => base + (base.includes('?') ? '&' : '?') + 't=' + Date.now() + '_' + (++streamSeq);
-
-  // ---- small helpers -------------------------------------------------------------------------------
   // Elapsed time as 12:41 (or 1:02:41 after an hour).
   function clock(ms) {
     const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60;
@@ -23,7 +18,7 @@
     if (sig == null) return ['wifi_off', t('No signal')];
     return sig >= 70 ? ['wifi', t('Good')] : sig >= 40 ? ['wifi_2_bar', t('OK')] : ['wifi_1_bar', t('Weak')];
   }
-  // Same rule as the brief: drive time at 0.3 m/s + 6 s per stop still to come, faster in a sped-up demo.
+  // Drive time at 0.3 m/s + 6 s per stop still to come, faster in a sped-up demo.
   function secondsLeft(m) {
     const L = FIELD.length, every = m.every || 3;
     const stops = m.nextStop <= L ? Math.floor((L - m.nextStop) / every) + 1 : 0;
@@ -37,96 +32,116 @@
   const set = (sel, html) => { const el = $(sel, root); if (el && el.innerHTML !== html) el.innerHTML = html; };
   const show = (sel, on) => { const el = $(sel, root); if (el) el.hidden = !on; };
 
-  // ---- camera stream & video helpers ---------------------------------------------------------------
-  function scheduleCamRetry(base) {
-    clearTimeout(retryTimer);
-    const delay = Math.min(5000, Math.round(1500 * Math.pow(2, retryCount)));
-    retryCount++;
-    retryTimer = setTimeout(() => reconnectCam(false, base), delay);
+  function calcPadding() {
+    if (!root) return { top: 108, right: 62, bottom: 230, left: 20 };
+    const stage = $('.map-stage', root);
+    const topEl = $('.topbar', root);
+    const dockEl = $('.dock', root);
+    if (!stage) return { top: 108, right: 62, bottom: 230, left: 20 };
+    const sr = stage.getBoundingClientRect();
+    const tr = topEl ? topEl.getBoundingClientRect() : null;
+    const dr = dockEl ? dockEl.getBoundingClientRect() : null;
+    let top = tr && sr.height ? (tr.bottom - sr.top + 14) : 108;
+    let bottom = dr && sr.height ? (sr.bottom - dr.top + 14) : 230;
+    top = clamp(Math.round(top), 64, Math.max(80, Math.round(sr.height * 0.38)));
+    bottom = clamp(Math.round(bottom), 110, Math.max(120, Math.round(sr.height * 0.52)));
+    if (sr.height && top + bottom > sr.height - 60) {
+      const avail = Math.max(80, sr.height - 60);
+      const scale = avail / (top + bottom);
+      top = Math.round(top * scale);
+      bottom = Math.round(bottom * scale);
+    }
+    return { top, right: 64, bottom, left: 20 };
   }
-  function reconnectCam(resetBackoff, base) {
-    clearTimeout(retryTimer); retryTimer = 0;
-    const img = root && $('.cam-img', root);
-    const url = base || (Rover.get() && Rover.get().cameraUrl());
-    if (!root || !img || !url) return;
-    if (resetBackoff) retryCount = 0;
-    delete img.dataset.bad;
-    img.src = streamUrl(url);
-    update(Rover.state);
-  }
-  function syncVideo(st) {
+
+  function syncTopOffset() {
     if (!root) return;
-    const video = $('.cam-video', root);
-    if (!video || video.dataset.bad === '1' || !video.src) return;
-    const m = st.mission;
-    const driving = !!(st.connected && st.camera && m && ((m.state === 'running' && !m.stopLeft) || m.state === 'returning'));
-    if (driving) {
-      const speed = Settings.get('demoSpeed') || 1;
-      const rate = speed <= 1 ? 1 : speed <= 4 ? 1.45 : 1.9;
-      if (video.playbackRate !== rate) video.playbackRate = rate;
-      if (video.paused) video.play().catch(() => {});
-    } else {
-      if (!video.paused) video.pause();
+    const stage = $('.map-stage', root);
+    const topEl = $('.topbar', root);
+    const stopEl = $('.stop', root);
+    const dockEl = $('.dock', root);
+    if (!stage) return;
+    const sr = stage.getBoundingClientRect();
+    const b1 = topEl ? topEl.getBoundingClientRect().bottom : 0;
+    const b2 = stopEl ? stopEl.getBoundingClientRect().bottom : 0;
+    const topPx = Math.max(60, Math.round(Math.max(b1, b2) - sr.top + 10));
+    root.style.setProperty('--mon-top', topPx + 'px');
+    if (dockEl && sr.height) {
+      const botPx = clamp(Math.round(sr.bottom - dockEl.getBoundingClientRect().top + 6), 12, Math.max(12, Math.round(sr.height - topPx - 60)));
+      root.style.setProperty('--mon-bot', botPx + 'px');
     }
   }
-  function flashShutter() {
-    const fl = root && $('.flash', root);
-    if (!fl) return;
-    fl.hidden = false;
-    fl.classList.remove('go');
-    void fl.offsetWidth;
-    fl.classList.add('go');
-    clearTimeout(flashTimer);
-    flashTimer = setTimeout(() => { if (fl) { fl.hidden = true; fl.classList.remove('go'); } }, 280);
+
+  function currentSession(st) {
+    const m = st && st.mission;
+    return m ? (Sessions.get(m.sid) || null) : null;
+  }
+
+  function mountMap(st) {
+    const stage = $('.map-stage', root);
+    if (!stage) return;
+    const s = currentSession(st);
+    mapSid = s ? s.id : null;
+    if (typeof GpsMap !== 'undefined' && GpsMap.mount) {
+      try {
+        gmap = GpsMap.mount(stage, {
+          session: s,
+          live: true,
+          interactive: true,
+          followBtn: true,
+          coords: false,
+          fitPadding: calcPadding(),
+          onPin: p => {
+            const m = Rover.state.mission;
+            if (m) App.go('photo', { sid: m.sid, pid: p.id });
+          },
+        });
+        return;
+      } catch (e) {
+        console.warn('GpsMap', e);
+        gmap = null;
+      }
+    }
+    drawFallbackMap(s, st);
+  }
+
+  function drawFallbackMap(s, st) {
+    const stage = $('.map-stage', root);
+    if (!stage || typeof FieldMap === 'undefined') return;
+    const sess = s || { id: 'none', name: '', photos: [], start: Date.now() };
+    const pos = st && st.pos ? { x: st.pos.x, y: st.pos.y, heading: st.pos.heading || 0 } : undefined;
+    stage.innerHTML = `<div class="fallback-map">${FieldMap.svg(sess, { orient: 'landscape', live: true, mode: 'leaf', slice: false, rover: pos })}</div>`;
   }
 
   // ---- the skeleton ---------------------------------------------------------------------------------
   function render(el) {
     root = el;
-    const myToken = ++renderToken;
-    clearTimeout(retryTimer); retryTimer = 0;
-    clearTimeout(flashTimer); flashTimer = 0;
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
-    ctrlKey = ''; mapSid = null; lastMapAt = 0; retryCount = 0; streamOk = false; snapping = false;
-    prevCamera = Rover.state.camera;
+    clearTimeout(toastTimer); toastTimer = 0;
+    ctrlKey = ''; mapSid = undefined; lastMapAt = 0; lastPosKey = ''; snapping = false;
+    if (gmap) { try { gmap.destroy(); } catch (_) {} gmap = null; }
 
-    const camUrl = Rover.get().cameraUrl();
     el.innerHTML = `
-      <div class="feed">
-        ${camUrl
-          ? `<img class="cam-img" alt="">`
-          : `<div class="cam-fallback" hidden></div><video class="cam-video" playsinline muted loop preload="auto"></video>`}
-        <div class="flash" hidden></div>
-      </div>
-      <div class="shade"></div>
-      <div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-      <div class="drag" aria-label="${t('Drag to look around')}"></div>
-      <div class="nocam" hidden>
-        <span class="i">videocam_off</span>
-        <span class="nc-txt">${t('Camera not available')}</span>
-        <button class="retry-cam glass" data-act="retryCam" hidden><span class="i">refresh</span>${t('Retry')}</button>
-      </div>
+      <div class="map-stage"></div>
 
       <div class="topbar">
-        <button class="round glass" data-act="back" aria-label="${t('Back')}"><span class="i">arrow_back</span></button>
-        <div class="auto glass" hidden><span class="tag"><i></i>${t('AUTO')}</span><b class="name"></b><span class="el num"></span></div>
-        <div class="mini glass"><span class="i bat-i">battery_horiz_075</span><span class="num bat"></span></div>
-        <div class="mini glass"><span class="i">satellite_alt</span><span class="gps num"></span></div>
-        <div class="mini glass"><span class="i sig-i">wifi</span><span class="sig"></span></div>
+        <button class="round surface" data-act="back" aria-label="${esc(t('Back'))}"><span class="i">arrow_back</span></button>
+        <div class="auto surface" hidden><span class="tag"><i></i>${esc(t('AUTO'))}</span><b class="name"></b><span class="el num"></span></div>
+        <div class="chips">
+          <div class="mini surface"><span class="i bat-i">battery_horiz_075</span><span class="num bat"></span></div>
+          <div class="mini surface"><span class="i">satellite_alt</span><span class="gps num"></span></div>
+          <div class="mini surface"><span class="i sig-i">wifi</span><span class="sig"></span></div>
+        </div>
       </div>
-      <button class="stop" data-act="stop"><span class="i f">pan_tool</span>${t('STOP')}</button>
-      <div class="live glass"><i></i><span class="lv num"></span></div>
-      <div class="hint glass" hidden><span class="i">pan_tool_alt</span>${t('Drag to look around')}</div>
 
+      <button class="stop" data-act="stop"><span class="i f">pan_tool</span>${esc(t('STOP'))}</button>
       <button class="toast" hidden></button>
 
       <div class="dock">
-        <div class="map" hidden>
-          <div class="svgbox"></div>
-          <div class="lbl"><span class="i">near_me</span>${t('Live map')}</div>
-          <button class="exp" data-act="field" aria-label="${t('Open map')}"><span class="i">open_in_full</span></button>
+        <div class="dock-top">
+          <div class="coord surface num"><span class="i">location_on</span><span class="coord-txt"></span></div>
+          <button class="open-field surface" data-act="field" hidden><span class="i">open_in_full</span><span>${esc(t('Open map'))}</span></button>
         </div>
-        <div class="mission glass">
+        <div class="mission surface">
           <div class="k"></div>
           <div class="t"></div>
           <div class="prog"><i></i></div>
@@ -136,65 +151,18 @@
         <div class="ctrl"></div>
       </div>`;
 
-    // One click handler for every button on the screen (buttons are rebuilt as the mission changes).
     el.addEventListener('click', onClick);
-
-    if (camUrl) {
-      const img = $('.cam-img', el);
-      img.onload = () => {
-        if (!root || !img.isConnected) return;
-        delete img.dataset.bad;
-        streamOk = true;
-        retryCount = 0;
-        clearTimeout(retryTimer); retryTimer = 0;
-        update(Rover.state);
-      };
-      img.onerror = () => {
-        if (!root || !img.isConnected) return;
-        img.dataset.bad = '1';
-        streamOk = false;
-        scheduleCamRetry(camUrl);
-        update(Rover.state);
-      };
-      img.src = streamUrl(camUrl);
-      offs.push(Rover.on('connection', ok => { if (ok && root) reconnectCam(true); }));
-    } else {
-      const video = $('.cam-video', el), fallback = $('.cam-fallback', el);
-      const posterUrl = assetUrl('assets/video/demo_field_poster.jpg');
-      video.muted = true;
-      video.poster = posterUrl;
-      if (fallback) fallback.style.backgroundImage = `url("${posterUrl}")`;
-      const showFallback = () => {
-        if (!root || myToken !== renderToken) return;
-        video.dataset.bad = '1';
-        video.hidden = true;
-        if (fallback) fallback.hidden = !Rover.state.camera;
-      };
-      video.onerror = showFallback;
-      const rawSrc = assetUrl('assets/video/demo_field.mp4');
-      if (rawSrc.startsWith('data:')) {
-        fetch(rawSrc).then(r => r.blob()).then(blob => {
-          const u = URL.createObjectURL(blob);
-          if (!root || myToken !== renderToken) { URL.revokeObjectURL(u); return; }
-          blobUrl = u;
-          video.src = u;
-          syncVideo(Rover.state);
-        }).catch(showFallback);
-      } else {
-        video.src = rawSrc;
-      }
-    }
-
-    // Look around by dragging the picture (only when the rover is not busy driving a mission).
-    const pad = $('.drag', el);
-    pad.addEventListener('pointerdown', dragStart);
-    pad.addEventListener('pointermove', dragMove);
-    pad.addEventListener('pointerup', dragEnd);
-    pad.addEventListener('pointercancel', dragEnd);
-
     offs.push(Rover.on('photo', onPhoto));
+    offs.push(Rover.on('mission', () => { lastMapAt = 0; if (root) update(Rover.state); }));
     App.android?.keepAwake(true);     // the screen must stay on while you watch the rover
+
+    mountMap(Rover.state);
     update(Rover.state);
+    requestAnimationFrame(() => {
+      if (!root) return;
+      syncTopOffset();
+      if (gmap && gmap.setFitPadding) gmap.setFitPadding(calcPadding());
+    });
   }
 
   async function snapPhoto() {
@@ -206,10 +174,8 @@
     update(Rover.state);
     try {
       await r.takePhoto();
-      if (root && $('.cam-img', root)) reconnectCam(true);
     } catch (e) {
       App.toast(t("Couldn't take photo"), { icon: 'error', kind: 'bad' });
-      if (root && $('.cam-img', root)?.dataset.bad === '1') reconnectCam(true);
     } finally {
       snapping = false;
       if (root) { ctrlKey = ''; update(Rover.state); }
@@ -229,45 +195,25 @@
       else if (act === 'finish') { r.clearMission(); App.go('home'); }
       else if (act === 'start') App.go('home', { start: true });
       else if (act === 'photo') App.go('photo', { sid: b.dataset.sid, pid: b.dataset.pid });
-      else if (act === 'retryCam') { reconnectCam(true); return; }
       else if (act === 'snap') { snapPhoto(); return; }
       update(Rover.state);
       return;
     }
-    // A photo pin on the mini map opens that photo.
-    const pin = e.target.closest('.map .pin');
+    // Fallback map pin tap when Leaflet is unavailable.
+    const pin = e.target.closest('.fallback-map .pin');
     const m = Rover.state.mission;
     if (pin && m) App.go('photo', { sid: m.sid, pid: pin.dataset.pid });
-  }
-
-  // ---- drag to look around -----------------------------------------------------------------------------
-  function canLook() { const m = Rover.state.mission; return !m || ['paused', 'stopped', 'done'].includes(m.state); }
-  function dragStart(e) {
-    if (!canLook()) return;
-    drag = { x: e.clientX, y: e.clientY, pan: Rover.state.pan, tilt: Rover.state.tilt, id: e.pointerId };
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-  function dragMove(e) {
-    if (!drag || e.pointerId !== drag.id) return;
-    // The whole screen width = about 120 degrees, so one swipe across turns the head end to end.
-    const k = 120 / root.clientWidth;
-    const pan = clamp(drag.pan - (e.clientX - drag.x) * k, -60, 60);
-    const tilt = clamp(drag.tilt + (e.clientY - drag.y) * k, -30, 30);
-    // Not more than ~12 commands per second, so the rover's Wi-Fi link is not flooded.
-    const now = performance.now();
-    if (now - lookAt > 80) { lookAt = now; Rover.get().look(Math.round(pan), Math.round(tilt)); }
-  }
-  function dragEnd(e) {
-    if (!drag) return;
-    dragMove(e); lookAt = 0; dragMove(e);    // send the final position too
-    drag = null;
   }
 
   // ---- photo toast ---------------------------------------------------------------------------------
   async function onPhoto({ session, photo }) {
     const m = Rover.state.mission;
     if (!root || (m && session.id !== m.sid)) return;
-    flashShutter();
+    lastMapAt = 0;
+    if (gmap) {
+      if (mapSid !== session.id) { mapSid = session.id; gmap.setSession(session); }
+      else gmap.update();
+    }
     await Photos.prepare(photo).catch(() => {});
     if (!root) return;
     const disease = photo.ai && typeof AI !== 'undefined' && AI.sick(photo.ai) ? AI.label(photo.ai) : '';
@@ -279,10 +225,16 @@
     tb.innerHTML = (thumb ? `<img alt="" src="${esc(thumb)}">` : '') + `<span class="d h-${esc(photo.cls || 'none')}"></span>`
       + `<b>${t('Photo {n} · leaf {s}', { n: photo.n, s: photo.score ?? '—' })}</b><span class="m">${esc(extra)}</span>`;
     tb.hidden = false;
-    tb.classList.remove('in'); void tb.offsetWidth; tb.classList.add('in');   // restart the slide-in animation
+    root.classList.add('has-toast');
+    tb.classList.remove('in'); void tb.offsetWidth; tb.classList.add('in');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { if (root) $('.toast', root).hidden = true; }, 5000);
-    lastMapAt = 0;    // draw the new pin right away
+    toastTimer = setTimeout(() => {
+      if (!root) return;
+      $('.toast', root).hidden = true;
+      root.classList.remove('has-toast');
+    }, 5000);
+    lastMapAt = 0;
+    if (gmap) gmap.update();
   }
 
   // ---- live values ---------------------------------------------------------------------------------
@@ -290,36 +242,6 @@
     if (!root) return;
     const m = st.mission, s = m ? Sessions.get(m.sid) : null;
     root.classList.toggle('no-mission', !m);
-
-    // Camera picture
-    const img = $('.cam-img', root), video = $('.cam-video', root), fallback = $('.cam-fallback', root);
-    if (!prevCamera && st.camera && img && img.dataset.bad === '1') reconnectCam(true);
-    prevCamera = st.camera;
-
-    const badImg = !!(img && img.dataset.bad === '1');
-    const noCam = !st.camera || badImg;
-    show('.nocam', noCam);
-    if (noCam) {
-      set('.nocam .nc-txt', st.camera ? t('Reconnecting camera…') : t('Camera not available'));
-      show('.nocam .retry-cam', !!(img && st.camera && badImg));
-    }
-    if (video || fallback) {
-      const videoBad = !!(video && video.dataset.bad === '1');
-      if (video) video.hidden = !st.camera || videoBad;
-      if (fallback) fallback.hidden = !st.camera || !videoBad;
-      const active = video && !video.hidden ? video : fallback;
-      // Turning the head slides the picture; while driving it also sways a little, so it feels live.
-      if (st.camera && active) {
-        const d = m ? m.d : 0;
-        const phase = m && m.state === 'returning' ? (m.homeLeft || 0) : d;
-        const moving = !!(st.connected && m && ((m.state === 'running' && !m.stopLeft) || m.state === 'returning'));
-        const sway = moving ? Math.sin(phase * 2.2) * 1.4 : 0, bob = moving ? Math.sin(phase * 5.3) * 0.6 : 0;
-        const x = -st.pan / 60 * 9.5 + sway, y = st.tilt / 30 * 9.5 + bob + 1;
-        const zoom = 1 + (d % 3) * 0.012;      // slowly grows toward the next plant, then starts again
-        active.style.transform = `translate(${x.toFixed(2)}%, ${y.toFixed(2)}%) scale(${zoom.toFixed(3)})`;
-      }
-      syncVideo(st);
-    }
 
     // Top bar
     show('.auto', !!m);
@@ -333,32 +255,48 @@
     set('.gps', 'GPS ' + (st.gps ?? '—'));
     const [sigI, sigW] = signalWord(st.signal);
     set('.sig-i', sigI); set('.sig', sigW);
-    set('.lv', t('LIVE · Pan {p}° Tilt {t}°', { p: fmtDeg(st.pan), t: fmtDeg(st.tilt) }));
-    show('.hint', !m);     // the hint is only needed when nothing else is going on
-    root.classList.toggle('can-look', canLook());
 
-    // Mini map (redrawing the whole SVG about twice a second is cheap enough)
-    const mapOn = !!(m && s && !s.noMap && typeof FieldMap !== 'undefined');
-    show('.map', mapOn);
-    const now = performance.now();
-    if (mapOn && (now - lastMapAt > 480 || mapSid !== s.id)) {
-      lastMapAt = now; mapSid = s.id;
-      $('.map .svgbox', root).innerHTML = FieldMap.svg(s, { orient: 'landscape', live: true, mode: 'leaf',
-        slice: false });   // always show the whole field, so no row is cut off
+    // Live coordinates + full Field map shortcut
+    const p = st.pos || FIELD.start;
+    if (typeof GpsMap !== 'undefined' && GpsMap.formatLatLon && typeof FIELD_GEO !== 'undefined') {
+      set('.coord-txt', esc(GpsMap.formatLatLon(FIELD_GEO.toLatLon(p.x, p.y))));
     }
+    show('[data-act="field"]', !!(s && !s.noMap));
 
     missionCard(st, m, s);
     buttons(m, st);
+    syncTopOffset();
+
+    // Update live GPS map (at most ~2x a second, or right away on session change).
+    const sid = s ? s.id : null;
+    const now = performance.now();
+    if (gmap) {
+      if (sid !== mapSid) {
+        mapSid = sid;
+        gmap.setSession(s);
+        requestAnimationFrame(() => { if (gmap) gmap.setFitPadding(calcPadding()); });
+      }
+      if (now - lastMapAt > 480) {
+        lastMapAt = now;
+        gmap.update();
+      }
+    } else {
+      const pk = `${sid}:${m ? m.d.toFixed(1) : 0}:${p.x.toFixed(1)},${p.y.toFixed(1)}:${s ? s.photos.length : 0}`;
+      if (pk !== lastPosKey && (now - lastMapAt > 480 || sid !== mapSid)) {
+        lastPosKey = pk; mapSid = sid; lastMapAt = now;
+        drawFallbackMap(s, st);
+      }
+    }
   }
-  const fmtDeg = v => { const n = Math.round(v || 0); return n < 0 ? '−' + -n : String(n); };   // real minus sign, like the mockup
 
   function missionCard(st, m, s) {
     const L = FIELD.length;
     if (!m) {
-      set('.mission .k', t('Camera'));
+      set('.mission .k', t('GPS map'));
       set('.mission .t', t('No mission running'));
       show('.prog', false); show('.mission .row', false);
-      set('.nx-i', 'pan_tool_alt'); set('.nx', t('Drag the picture to look around'));
+      set('.nx-i', 'my_location');
+      set('.nx', !st.connected ? t('Rover offline · showing field map') : t('Rover ready · start a mission to scan the rows'));
       return;
     }
     show('.prog', true); show('.mission .row', true);
@@ -409,43 +347,35 @@
     if (key === ctrlKey) return;
     ctrlKey = key;
     ['running', 'paused', 'stopped', 'returning', 'done'].forEach(x => root.classList.toggle('m-' + x, x === stateKey));
-    const b = (act, icon, label, cls = 'glass', fill = false, dis = false) =>
+    const b = (act, icon, label, cls = 'surface', fill = false, dis = false) =>
       `<button class="cbtn ${cls}" data-act="${act}"${dis ? ' disabled' : ''}><span class="i${fill ? ' f' : ''}">${icon}</span>${label}</button>`;
     let html;
     if (stateKey === 'none') {
       html = realSnap
-        ? b('snap', 'photo_camera', snapping ? t('Taking photo…') : t('Take photo'), 'light', false, snapping)
-          + b('start', 'play_arrow', t('Start mission'), 'glass', true)
-        : b('start', 'play_arrow', t('Start mission'), 'light', true);
-    } else if (stateKey === 'running') html = b('pause', 'pause', t('Pause'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
-    else if (stateKey === 'paused' || stateKey === 'stopped') html = b('resume', 'play_arrow', t('Resume'), 'light', true) + b('comeback', 'home_pin', t('Come back'));
-    else if (stateKey === 'returning') html = `<button class="cbtn glass" disabled><span class="i">home_pin</span>${t('Coming back…')}</button>`;
-    else html = b('field', 'map', t('See on map'), 'light') + b('finish', 'check', t('Done'));
+        ? b('snap', 'photo_camera', snapping ? t('Taking photo…') : t('Take photo'), 'primary', false, snapping)
+          + b('start', 'play_arrow', t('Start mission'), 'surface', true)
+        : b('start', 'play_arrow', t('Start mission'), 'primary', true);
+    } else if (stateKey === 'running') html = b('pause', 'pause', t('Pause'), 'primary', true) + b('comeback', 'home_pin', t('Come back'), 'surface');
+    else if (stateKey === 'paused' || stateKey === 'stopped') html = b('resume', 'play_arrow', t('Resume'), 'primary', true) + b('comeback', 'home_pin', t('Come back'), 'surface');
+    else if (stateKey === 'returning') html = `<button class="cbtn surface" disabled><span class="i">home_pin</span>${t('Coming back…')}</button>`;
+    else html = b('field', 'map', t('See on map'), 'primary') + b('finish', 'check', t('Done'), 'surface');
     $('.ctrl', root).innerHTML = html;
+    requestAnimationFrame(() => { if (gmap && gmap.setFitPadding) gmap.setFitPadding(calcPadding()); });
   }
 
   function leave() {
-    renderToken++;
     offs.forEach(f => f()); offs = [];
     clearTimeout(toastTimer); toastTimer = 0;
-    clearTimeout(flashTimer); flashTimer = 0;
-    clearTimeout(retryTimer); retryTimer = 0;
-    if (root) {
-      const img = $('.cam-img', root);
-      if (img) { img.onerror = null; img.onload = null; img.src = ''; }
-      const video = $('.cam-video', root);
-      if (video) { video.onerror = null; video.pause(); video.removeAttribute('src'); video.load(); }
-    }
-    if (blobUrl) { URL.revokeObjectURL(blobUrl); blobUrl = null; }
+    if (gmap) { try { gmap.destroy(); } catch (_) {} gmap = null; }
     App.android?.keepAwake(false);
-    root = null; drag = null; streamOk = false; retryCount = 0; snapping = false;
+    root = null; mapSid = undefined; snapping = false;
   }
 
   App.screen('monitor', {
-    nav: null,
-    bars: { color: '#000000', dark: false },
-    barsDark: { color: '#000000', dark: false },
-    landscape: true,
+    nav: 'monitor',
+    bars: { color: '#EDE9DD', dark: true },
+    barsDark: { color: '#111913', dark: false },
+    landscape: false,
     render, update, leave,
   });
 })();

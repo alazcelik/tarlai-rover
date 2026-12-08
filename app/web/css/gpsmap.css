@@ -64,6 +64,7 @@
 .gpsmap .gm-ctl button .i{font-size:19px}
 .gpsmap .gm-ctl button:hover{background:rgba(255,255,255,.97);border-color:rgba(20,35,26,.14);transform:translateY(-1px)}
 .gpsmap .gm-ctl button:active{transform:scale(.92);background:rgba(244,241,232,.95)}
+.gpsmap .gm-ctl button.on{background:var(--night);color:var(--sprout);border-color:transparent}
 
 /* ---- attribution: small, bottom right, but readable ---- */
 .gpsmap .leaflet-control-attribution{background:rgba(255,255,255,.76);color:#46564B;font-size:9.5px;line-height:1.4;
@@ -94,5 +95,6 @@ html[data-theme=dark] .gpsmap .gm-chip,html[data-theme=dark] .gpsmap .gm-ctl but
 html[data-theme=dark] .gpsmap .gm-chip{color:var(--ink2)}
 html[data-theme=dark] .gpsmap .gm-ctl button:hover{background:rgba(33,46,37,.94);border-color:rgba(255,255,255,.18)}
 html[data-theme=dark] .gpsmap .gm-ctl button:active{background:rgba(40,56,45,.96);transform:scale(.92)}
+html[data-theme=dark] .gpsmap .gm-ctl button.on{background:var(--sprout);color:var(--night);border-color:transparent}
 html[data-theme=dark] .gpsmap .leaflet-control-attribution{background:rgba(14,21,17,.75);color:#86948A}
 html[data-theme=dark] .gpsmap.gm-nolib{background:#111913}
