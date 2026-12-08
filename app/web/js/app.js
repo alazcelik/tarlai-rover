@@ -28,7 +28,7 @@ const App = (() => {
     root.replaceChildren(el);
     cur.root = el;
     try { def.render(el, cur.params || {}); } catch (e) { console.error(e); el.innerHTML = `<div class="crash">${esc(e.message)}</div>`; }
-    if (def.nav !== null && def.nav !== undefined) el.insertAdjacentHTML('beforeend', navBar(def.nav));
+    if (def.nav !== null && def.nav !== undefined) root.insertAdjacentHTML('beforeend', navBar(def.nav));
     // Android: status bar colour + orientation
     const dark = document.documentElement.dataset.theme === 'dark';
     const bars = (dark && def.barsDark) || def.bars || { color: dark ? '#0E1511' : '#F4F1E8', dark: !dark };
@@ -130,7 +130,7 @@ const App = (() => {
       stack = [];
       if (!cur || cur.name !== name) { show(name, {}, 'replace'); return; }
       if (cur.root) {
-        const scrollers = new Set([cur.root, ...cur.root.querySelectorAll('.scroll, .body, .f-body, .f-map')]);
+        const scrollers = new Set([cur.root, ...cur.root.querySelectorAll('.home-wrap, .scroll, .body, .f-body, .f-map')]);
         let scrolled = false;
         for (const sc of scrollers) {
           if (sc.scrollTop > 0) {

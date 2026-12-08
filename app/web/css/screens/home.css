@@ -2,9 +2,9 @@
    cannot clash with other screens. The phone draws its own status bar, so the dark stage just
    starts 12px from the top. */
 
-/* The screen scrolls on short phones; the bottom space keeps the last card above the 84px nav bar. */
-.screen.scr-home{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-.scr-home .home-wrap{padding-bottom:100px}
+/* The screen scrolls inside .home-wrap so the bottom nav stays pinned; bottom space clears the 84px nav bar. */
+.scr-home .home-wrap{height:100%;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:100px}
+.scr-home .home-wrap::-webkit-scrollbar{display:none}
 
 /* ---- dark stage with the rover ----
    --sh = stage height: shrinks a little on short phones so more of the page fits. */
