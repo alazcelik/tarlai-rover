@@ -44,8 +44,9 @@
 
 /* ---- chips: "Map offline" and the lat/lon readout ---- */
 .gpsmap .gm-chip{position:absolute;z-index:500;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;
-  border-radius:13px;background:rgba(255,255,255,.92);color:var(--ink2);font-size:11.5px;font-weight:700;
-  box-shadow:0 1px 4px rgba(20,35,26,.14);pointer-events:none;white-space:nowrap}
+  border-radius:13px;background:rgba(255,255,255,.84);border:1px solid rgba(20,35,26,.08);color:var(--ink2);font-size:11.5px;font-weight:700;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  box-shadow:var(--shadow-float,0 4px 16px rgba(20,35,26,.14));pointer-events:none;white-space:nowrap}
 .gpsmap .gm-chip .i{font-size:15px}
 .gpsmap .gm-offchip{left:10px;top:10px;display:none}
 .gpsmap.gm-off .gm-offchip{display:inline-flex}
@@ -53,15 +54,20 @@
 
 /* ---- our zoom buttons: small, round, top right ---- */
 .gpsmap .gm-ctl{position:absolute;z-index:500;right:10px;top:10px;display:flex;flex-direction:column;gap:6px}
-.gpsmap .gm-ctl button{width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.94);color:var(--ink);
-  display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(20,35,26,.18);cursor:pointer;font:inherit;
-  position:relative}
+.gpsmap .gm-ctl button{width:34px;height:34px;border-radius:50%;border:1px solid rgba(20,35,26,.08);
+  background:rgba(255,255,255,.86);color:var(--ink);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:var(--shadow-float,0 4px 16px rgba(20,35,26,.14));cursor:pointer;font:inherit;position:relative;
+  transition:transform .14s cubic-bezier(.22,1,.36,1),background .16s ease,border-color .16s ease,box-shadow .16s ease}
 .gpsmap .gm-ctl button::after{content:'';position:absolute;inset:-5px}   /* a bigger touch target than it looks */
 .gpsmap .gm-ctl button .i{font-size:19px}
-.gpsmap .gm-ctl button:active{transform:scale(.94)}
+.gpsmap .gm-ctl button:hover{background:rgba(255,255,255,.97);border-color:rgba(20,35,26,.14);transform:translateY(-1px)}
+.gpsmap .gm-ctl button:active{transform:scale(.92);background:rgba(244,241,232,.95)}
 
 /* ---- attribution: small, bottom right, but readable ---- */
-.gpsmap .leaflet-control-attribution{background:rgba(255,255,255,.75);color:#46564B;font-size:9.5px;line-height:1.4;
+.gpsmap .leaflet-control-attribution{background:rgba(255,255,255,.76);color:#46564B;font-size:9.5px;line-height:1.4;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   padding:1px 7px;border-radius:8px 0 0 0;margin:0!important}
 .gpsmap .leaflet-control-attribution a{color:inherit;text-decoration:underline}
 .gpsmap.gm-off .leaflet-control-attribution{display:none}     /* no tiles shown = nothing to credit */
@@ -82,7 +88,11 @@ html[data-theme=dark] .gpsmap .gm-start{fill:#ECF0E8}
 html[data-theme=dark] .gpsmap .gm-start-dot{fill:#0E1511}
 html[data-theme=dark] .gpsmap .gm-pin{stroke:#17201A;filter:drop-shadow(0 1.5px 2.5px rgba(0,0,0,.5))}
 html[data-theme=dark] .gpsmap .gm-rv-body{stroke:#17201A}
-html[data-theme=dark] .gpsmap .gm-chip,html[data-theme=dark] .gpsmap .gm-ctl button{background:rgba(23,32,26,.94);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+html[data-theme=dark] .gpsmap .gm-chip,html[data-theme=dark] .gpsmap .gm-ctl button{
+  background:rgba(23,32,26,.82);color:var(--ink);border-color:rgba(255,255,255,.10);
+  box-shadow:var(--shadow-float,0 6px 20px rgba(0,0,0,.45))}
 html[data-theme=dark] .gpsmap .gm-chip{color:var(--ink2)}
+html[data-theme=dark] .gpsmap .gm-ctl button:hover{background:rgba(33,46,37,.94);border-color:rgba(255,255,255,.18)}
+html[data-theme=dark] .gpsmap .gm-ctl button:active{background:rgba(40,56,45,.96);transform:scale(.92)}
 html[data-theme=dark] .gpsmap .leaflet-control-attribution{background:rgba(14,21,17,.75);color:#86948A}
 html[data-theme=dark] .gpsmap.gm-nolib{background:#111913}

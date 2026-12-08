@@ -99,6 +99,7 @@
         <div class="flash" hidden></div>
       </div>
       <div class="shade"></div>
+      <div class="vf" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       <div class="drag" aria-label="${t('Drag to look around')}"></div>
       <div class="nocam" hidden>
         <span class="i">videocam_off</span>

@@ -17,6 +17,12 @@
 @keyframes mon-flash{0%{opacity:.78}100%{opacity:0}}
 .scr-monitor .shade{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(8,14,10,.6) 0%,rgba(8,14,10,0) 28%,rgba(8,14,10,0) 52%,rgba(8,14,10,.72) 100%)}
+.scr-monitor .vf{position:absolute;top:104px;left:58px;right:58px;bottom:186px;pointer-events:none}
+.scr-monitor .vf i{position:absolute;width:22px;height:22px;border:0 solid rgba(255,255,255,.22)}
+.scr-monitor .vf i:nth-child(1){top:0;left:0;border-top-width:2px;border-left-width:2px;border-top-left-radius:4px}
+.scr-monitor .vf i:nth-child(2){top:0;right:0;border-top-width:2px;border-right-width:2px;border-top-right-radius:4px}
+.scr-monitor .vf i:nth-child(3){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px;border-bottom-left-radius:4px}
+.scr-monitor .vf i:nth-child(4){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px;border-bottom-right-radius:4px}
 .scr-monitor .drag{position:absolute;inset:0;touch-action:none}
 .scr-monitor.can-look .drag{cursor:grab}
 .scr-monitor .nocam{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
@@ -26,28 +32,29 @@
 .scr-monitor .nocam .retry-cam .i{font-size:17px;opacity:1}
 
 /* frosted glass used by every floating box */
-.scr-monitor .glass{background:rgba(14,24,18,.55);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12)}
+.scr-monitor .glass{background:rgba(14,24,18,.55);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid rgba(255,255,255,.16);box-shadow:0 6px 20px rgba(0,0,0,.22)}
 
 /* top bar */
 .scr-monitor .topbar{position:absolute;top:14px;left:58px;right:180px;display:flex;align-items:center;gap:8px;min-width:0}
 .scr-monitor .round{width:40px;height:40px;flex:none;border-radius:20px;display:flex;align-items:center;justify-content:center}
 .scr-monitor .auto{height:32px;border-radius:16px;padding:0 12px 0 6px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;min-width:0;flex:0 1 auto}
+.scr-monitor .auto .name,.scr-monitor .auto .el{text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .scr-monitor .auto .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.scr-monitor .auto .el{opacity:.6;font-weight:600;flex:none}
+.scr-monitor .auto .el{opacity:.68;font-weight:600;flex:none}
 .scr-monitor .auto .tag{height:22px;padding:0 8px;border-radius:11px;background:var(--sprout);color:var(--night);font-size:11px;font-weight:800;letter-spacing:.06em;display:flex;align-items:center;gap:4px;flex:none}
 .scr-monitor .auto .tag i{width:6px;height:6px;border-radius:3px;background:var(--night)}
-.scr-monitor .mini{height:32px;border-radius:16px;padding:0 11px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;flex:none;white-space:nowrap}
-.scr-monitor .mini .i{font-size:17px;opacity:.9}
-.scr-monitor .stop{position:absolute;top:12px;right:58px;height:44px;padding:0 20px 0 16px;border-radius:22px;background:var(--stop);color:#fff;display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;letter-spacing:.04em;box-shadow:0 6px 18px rgba(224,72,58,.45);z-index:2}
+.scr-monitor .mini{height:32px;border-radius:16px;padding:0 11px;display:flex;align-items:center;gap:5px;font-size:13px;font-weight:700;flex:none;white-space:nowrap;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.scr-monitor .mini .i{font-size:17px;opacity:.92}
+.scr-monitor .stop{position:absolute;top:12px;right:58px;height:44px;padding:0 20px 0 16px;border-radius:22px;background:var(--stop);color:#fff;display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;letter-spacing:.04em;box-shadow:0 8px 22px rgba(224,72,58,.44),0 2px 8px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.28);text-shadow:0 1px 2px rgba(0,0,0,.24);z-index:2}
 .scr-monitor .stop .i{font-size:20px}
-.scr-monitor .live{position:absolute;right:58px;top:68px;height:26px;padding:0 10px;border-radius:13px;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.9);white-space:nowrap;pointer-events:none}
+.scr-monitor .live{position:absolute;right:58px;top:68px;height:26px;padding:0 10px;border-radius:13px;font-size:11.5px;font-weight:700;display:flex;align-items:center;gap:6px;color:rgba(255,255,255,.94);white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .scr-monitor .live i{width:7px;height:7px;border-radius:4px;background:#FF5A4C;animation:mon-blink 1.6s ease-in-out infinite}
 @keyframes mon-blink{50%{opacity:.35}}
-.scr-monitor .hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;pointer-events:none;opacity:.9}
+.scr-monitor .hint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);height:34px;padding:0 14px;border-radius:17px;display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;pointer-events:none;opacity:.92;text-shadow:0 1px 2px rgba(0,0,0,.4)}
 .scr-monitor .hint .i{font-size:18px}
 
 /* photo toast */
-.scr-monitor .toast{position:absolute;left:58px;top:66px;max-width:calc(100% - 300px);height:36px;border-radius:18px;padding:0 14px 0 5px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:rgba(255,255,255,.95);color:var(--night);white-space:nowrap;overflow:hidden;z-index:2}
+.scr-monitor .toast{position:absolute;left:58px;top:66px;max-width:calc(100% - 300px);height:36px;border-radius:18px;padding:0 14px 0 5px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;background:rgba(255,255,255,.95);color:var(--night);box-shadow:0 8px 24px rgba(0,0,0,.28);white-space:nowrap;overflow:hidden;z-index:2}
 .scr-monitor .toast.in{animation:mon-toast .35s ease-out}
 @keyframes mon-toast{from{opacity:0;transform:translateY(-8px)}}
 .scr-monitor .toast img{width:26px;height:26px;border-radius:13px;object-fit:cover;flex:none}
@@ -59,28 +66,30 @@
 /* bottom row: mini map, mission card, buttons */
 .scr-monitor .dock{position:absolute;left:58px;right:58px;bottom:18px;display:flex;align-items:flex-end;gap:14px}
 .scr-monitor .map{position:relative;width:236px;height:158px;flex:none;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.18);box-shadow:0 10px 28px rgba(0,0,0,.35);background:#EDE9DD}
-.scr-monitor .map .svgbox,.scr-monitor .map .svgbox svg{width:100%;height:100%;display:block}
-.scr-monitor .map .exp{position:absolute;right:8px;top:8px;width:28px;height:28px;border-radius:14px;background:rgba(255,255,255,.92);color:var(--night);display:flex;align-items:center;justify-content:center}
+.scr-monitor .map .svgbox{width:100%;height:100%;padding-top:14px;box-sizing:border-box}
+.scr-monitor .map .svgbox svg{width:100%;height:100%;display:block}
+.scr-monitor .map .exp{position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:13px;background:rgba(255,255,255,.92);color:var(--night);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.16)}
 .scr-monitor .map .exp::before{content:'';position:absolute;inset:-8px}   /* bigger touch target than it looks */
-.scr-monitor .map .exp .i{font-size:17px}
-.scr-monitor .map .lbl{position:absolute;left:8px;top:8px;height:22px;padding:0 8px;border-radius:11px;background:rgba(255,255,255,.92);color:var(--ink2);font-size:11px;font-weight:700;display:flex;align-items:center;gap:4px;pointer-events:none}
-.scr-monitor .map .lbl .i{font-size:14px}
+.scr-monitor .map .exp .i{font-size:16px}
+.scr-monitor .map .lbl{position:absolute;left:6px;top:6px;height:20px;padding:0 7px;border-radius:10px;background:rgba(255,255,255,.92);color:var(--ink2);font-size:10px;font-weight:700;display:flex;align-items:center;gap:3px;pointer-events:none;box-shadow:0 2px 6px rgba(0,0,0,.14)}
+.scr-monitor .map .lbl .i{font-size:12px}
 .scr-monitor .map .pin{cursor:pointer}
 html[data-theme=dark] .scr-monitor .map{background:#111913}
 
-.scr-monitor .mission{flex:0 1 300px;min-width:0;border-radius:20px;padding:13px 16px 14px}
-.scr-monitor .mission .k{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.scr-monitor .mission{flex:0 1 300px;min-width:0;border-radius:20px;padding:13px 16px 14px;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.scr-monitor .mission .k{font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.68)}
 .scr-monitor .mission .t{font-size:18px;font-weight:800;margin-top:3px;letter-spacing:-.01em}
-.scr-monitor .prog{height:6px;border-radius:3px;background:rgba(255,255,255,.16);margin-top:10px;overflow:hidden}
-.scr-monitor .prog i{display:block;height:100%;width:0;border-radius:3px;background:var(--sprout);transition:width .4s linear}
-.scr-monitor .mission .row{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.78)}
+.scr-monitor .prog{height:6px;border-radius:999px;background:rgba(255,255,255,.16);box-shadow:inset 0 1px 2px rgba(0,0,0,.28);margin-top:10px}
+.scr-monitor .prog i{display:block;height:100%;width:0;border-radius:999px;background:var(--sprout);transition:width .4s cubic-bezier(.22,1,.36,1)}
+.scr-monitor .prog i[style*="%"]:not([style*="width: 0%"]):not([style*="width:0%"]){box-shadow:0 0 10px rgba(181,211,52,.45)}
+.scr-monitor .mission .row{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.82)}
 .scr-monitor .next{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.12);font-size:13px;font-weight:600}
 .scr-monitor .next .i{font-size:18px;color:var(--sprout);flex:none}
 .scr-monitor.no-mission .next{margin-top:8px}
 
 .scr-monitor .ctrl{margin-left:auto;display:flex;flex-direction:column;gap:10px;min-width:156px;width:auto;flex:none}
-.scr-monitor .cbtn{height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:700;color:#fff;white-space:nowrap;padding:0 14px}
-.scr-monitor .cbtn.light{background:rgba(255,255,255,.95);color:var(--night)}
+.scr-monitor .cbtn{height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:14px;font-weight:700;color:#fff;white-space:nowrap;padding:0 14px;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.scr-monitor .cbtn.light{background:rgba(255,255,255,.95);color:var(--night);text-shadow:none;box-shadow:0 6px 20px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.8)}
 .scr-monitor .cbtn .i{font-size:20px}
 .scr-monitor .cbtn[disabled]{opacity:.75;cursor:default}
 
@@ -90,17 +99,21 @@ html[data-theme=dark] .scr-monitor .map{background:#111913}
   .scr-monitor .stop,.scr-monitor .live{right:20px}
   .scr-monitor .dock{right:20px}
   .scr-monitor .topbar{right:150px}
+  .scr-monitor .vf{left:20px;right:20px;bottom:196px}
 }
 /* short landscape screens: smaller map so the card does not reach the top bar */
 @media (orientation: landscape) and (max-height: 340px){
   .scr-monitor .map{width:190px;height:124px}
+  .scr-monitor .map .svgbox{padding-top:19px}
   .scr-monitor .next{display:none}
+  .scr-monitor .vf{bottom:152px}
 }
 
 /* ---------- PORTRAIT (e.g. a desktop browser window): picture on top, controls below ---------- */
 @media (orientation: portrait){
   .scr-monitor .feed,.scr-monitor .drag,.scr-monitor .nocam{bottom:auto;height:55%}
   .scr-monitor .shade{bottom:auto;height:55%;background:linear-gradient(180deg,rgba(8,14,10,.6) 0%,rgba(8,14,10,0) 35%,rgba(8,14,10,0) 70%,rgba(12,18,14,1) 100%)}
+  .scr-monitor .vf{top:100px;left:18px;right:18px;bottom:calc(45% + 46px)}
   .scr-monitor .hint{top:30%}
   .scr-monitor .topbar{top:12px;left:12px;right:120px;flex-wrap:wrap;row-gap:8px}
   .scr-monitor .auto{flex:1 1 calc(100% - 48px);max-width:calc(100% - 48px)}

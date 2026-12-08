@@ -92,7 +92,7 @@ const App = (() => {
     const o = sheetOpts; sheetEl = null; sheetOpts = null;
     layer.classList.remove('in');
     const done = () => { if (!sheetEl) { layer.classList.remove('open'); layer.innerHTML = ''; } };
-    if (now) done(); else setTimeout(done, 220);
+    if (now) done(); else setTimeout(done, 240);
     o?.onClose?.();
   }
   function confirm(title, text, okLabel, danger) {
@@ -125,7 +125,27 @@ const App = (() => {
     layer = document.getElementById('layer');
     root.addEventListener('click', e => {
       const n = e.target.closest('[data-nav]');
-      if (n) { const name = n.dataset.nav; stack = []; if (!cur || cur.name !== name) show(name, {}, 'replace'); }
+      if (!n) return;
+      const name = n.dataset.nav;
+      stack = [];
+      if (!cur || cur.name !== name) { show(name, {}, 'replace'); return; }
+      if (cur.root) {
+        const scrollers = new Set([cur.root, ...cur.root.querySelectorAll('.scroll, .body, .f-body, .f-map')]);
+        let scrolled = false;
+        for (const sc of scrollers) {
+          if (sc.scrollTop > 0) {
+            sc.scrollTo ? sc.scrollTo({ top: 0, behavior: 'smooth' }) : (sc.scrollTop = 0);
+            scrolled = true;
+          }
+        }
+        if (!scrolled) {
+          for (const sc of cur.root.querySelectorAll('*')) {
+            if (sc.scrollTop > 0) {
+              sc.scrollTo ? sc.scrollTo({ top: 0, behavior: 'smooth' }) : (sc.scrollTop = 0);
+            }
+          }
+        }
+      }
     });
     Rover.start();
 

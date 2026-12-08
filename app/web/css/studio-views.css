@@ -5,7 +5,7 @@
 /* ---------- frame: fixed top bar, the rest scrolls ---------- */
 .sv-view{height:100%;display:flex;flex-direction:column;min-height:0}
 .sv-view>.top{flex:none}
-.sv-scroll{flex:1;overflow:auto;min-height:0;padding:20px 28px 28px}
+.sv-scroll{flex:1;overflow:auto;min-height:0;padding:20px 28px 28px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .sv-spin{animation:sv-spin 1s linear infinite;font-size:18px}
 @keyframes sv-spin{to{transform:rotate(360deg)}}
 .sv-busy{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--mute)}
@@ -30,26 +30,29 @@
 
 /* ---------- "All photos" ---------- */
 .sv-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
-.sv-chips .chip{background:var(--card);border:1px solid var(--line);color:var(--ink2);cursor:pointer;font:inherit;font-size:13px;font-weight:600;height:34px;padding:0 14px;border-radius:17px}
+.sv-chips .chip{background:var(--card);border:1px solid var(--line);color:var(--ink2);cursor:pointer;font:inherit;font-size:13px;font-weight:600;height:34px;padding:0 14px;border-radius:17px;transition:background .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease}
 .sv-chips .chip:hover{border-color:var(--mute)}
-.sv-view .sv-chips .chip.on{background:var(--night);color:#fff;border-color:var(--night)}
-html[data-theme=dark] .sv-view .sv-chips .chip.on{background:var(--sprout);color:var(--night);border-color:var(--sprout)}
+.sv-view .sv-chips .chip.on{background:var(--night);color:#fff;border-color:var(--night);box-shadow:0 2px 8px rgba(20,35,26,.14)}
+html[data-theme=dark] .sv-view .sv-chips .chip.on{background:var(--sprout);color:var(--night);border-color:var(--sprout);box-shadow:0 2px 10px rgba(181,211,52,.2)}
 
 .sv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}
 /* .sv-view in front: beats the shell's plain-button reset (.studio button) */
 .sv-view .sv-card{display:block;text-align:left;font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:18px;
-  overflow:hidden;cursor:pointer;padding:0;transition:transform .12s,box-shadow .12s}
-.sv-card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(20,35,26,.10)}
-.sv-card:active{transform:scale(.98)}
+  overflow:hidden;cursor:pointer;padding:0;box-shadow:var(--shadow-sm,0 2px 10px rgba(20,35,26,.05));transition:transform .15s cubic-bezier(.22,1,.36,1),box-shadow .18s ease,border-color .15s ease}
+.sv-view .sv-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md,0 6px 18px rgba(20,35,26,.10));border-color:#CFCABA}
+.sv-view .sv-card:active{transform:scale(.98)}
 .sv-card:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
-.sv-thumb{position:relative;aspect-ratio:4/3;background:var(--card2)}
+.sv-thumb{position:relative;aspect-ratio:4/3;background:var(--card2);overflow:hidden}
+.sv-thumb::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 58%,rgba(10,18,12,.5) 100%);pointer-events:none;z-index:0}
 .sv-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 /* placeholder shimmer while the picture is still being analysed */
-.sv-wait{position:absolute;inset:0;background:linear-gradient(100deg,var(--card2) 30%,var(--line) 50%,var(--card2) 70%);background-size:300% 100%;animation:sv-sh 1.4s linear infinite}
+.sv-wait{position:absolute;inset:0;z-index:0;background:linear-gradient(100deg,var(--card2) 30%,var(--line) 50%,var(--card2) 70%);background-size:300% 100%;animation:sv-sh 1.4s linear infinite}
 @keyframes sv-sh{from{background-position:100% 0}to{background-position:-100% 0}}
-.sv-badge{position:absolute;left:8px;bottom:8px;height:26px;padding:0 9px 0 7px;border-radius:13px;background:rgba(255,255,255,.94);color:var(--ink);
+.sv-badge{position:absolute;left:8px;bottom:8px;z-index:1;height:26px;padding:0 9px 0 7px;border-radius:13px;background:rgba(255,255,255,.94);color:var(--ink);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 2px 8px rgba(10,18,12,.16);
   display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800}
-.sv-soil{position:absolute;right:8px;top:8px;height:24px;padding:0 8px 0 5px;border-radius:12px;background:rgba(20,35,26,.62);color:#fff;
+.sv-soil{position:absolute;right:8px;top:8px;z-index:1;height:24px;padding:0 8px 0 5px;border-radius:12px;background:rgba(20,35,26,.64);color:#fff;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
   display:flex;align-items:center;gap:3px;font-size:11.5px;font-weight:700}
 .sv-soil .i{font-size:14px}
 .sv-cap{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -59,18 +62,19 @@ html[data-theme=dark] .sv-view .sv-chips .chip.on{background:var(--sprout);color
 .sv-cap>span,.sv-cap1>span{font-size:12px;color:var(--mute);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sv-cap .sv-ai{margin-top:5px;display:flex;min-width:0}
 .sv-cap .sv-ai .ai-chip{height:23px;font-size:11.5px;padding:0 8px 0 6px}
-.sv-cap .sv-ai .ai-chip .i{font-size:14px}
-html[data-theme=dark] .sv-badge{background:rgba(23,32,26,.92)}
-html[data-theme=dark] .sv-card:hover{box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.sv-cap .sv-ai .ai-chip .i{font-size:14px;flex:none}
+.sv-cap .sv-ai .ai-chip b{flex:none}
+html[data-theme=dark] .sv-badge{background:rgba(23,32,26,.92);color:var(--ink)}
+html[data-theme=dark] .sv-view .sv-card:hover{box-shadow:var(--shadow-md,0 8px 24px rgba(0,0,0,.42));border-color:#3A483F}
 
 /* ---------- "Trends" ---------- */
 .sv-tbody{display:flex;flex-direction:column;gap:20px}
 .sv-kpis{justify-content:space-between}
-.sv-kpis>div:not(.vr){flex:1}
+.sv-kpis>div:not(.vr){flex:1;min-width:0}
 .sv-kpis .big small{font-size:14px}
 .sv-soiltxt{color:var(--soil)}
 .sv-soiltxt small{color:var(--soil)!important;opacity:.8}
-.sv-ksub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--mute)}
+.sv-ksub{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12.5px;font-weight:600;color:var(--mute);white-space:nowrap}
 
 .sv-delta{display:inline-flex;align-items:center;height:22px;padding:0 7px 0 2px;border-radius:11px;font-size:12px;font-weight:800;vertical-align:middle}
 .sv-delta .i{font-size:22px;margin:0 -2px}
@@ -109,9 +113,9 @@ html[data-theme=dark] .sv-bar{fill-opacity:.45}
 /* spots getting worse */
 .sv-worse{display:flex;flex-direction:column;min-height:0;max-height:400px}
 .sv-cnt{min-width:22px;height:22px;border-radius:11px;background:var(--brown-soft);color:var(--brown);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 6px}
-.sv-worselist{flex:1;overflow:auto;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px}
-.sv-view .sv-spot{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer}
-.sv-spot:hover{border-color:var(--mute)}
+.sv-worselist{flex:1;overflow:auto;padding:12px 12px 12px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.sv-view .sv-spot{display:block;width:100%;text-align:left;font:inherit;color:inherit;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;transition:border-color .15s ease,box-shadow .15s ease,transform .12s ease}
+.sv-spot:hover{border-color:var(--mute);box-shadow:var(--shadow-sm,0 2px 8px rgba(20,35,26,.06))}
 .sv-spot:active{transform:scale(.98)}
 .sv-pair{display:flex;align-items:center;gap:8px}
 .sv-pair figure{flex:1;min-width:0}
@@ -127,25 +131,25 @@ html[data-theme=dark] .sv-bar{fill-opacity:.45}
 
 /* row-by-row table */
 .sv-rows table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0 6px}
-.sv-rows th{text-align:left;font-size:11.5px;font-weight:700;color:var(--mute);letter-spacing:.04em;text-transform:uppercase;padding:8px 20px}
+.sv-rows th{text-align:left;font-size:11.5px;font-weight:700;color:var(--mute);letter-spacing:.04em;word-spacing:.08em;text-transform:uppercase;padding:8px 20px}
 .sv-rows td{padding:9px 20px;border-top:1px solid var(--line);font-weight:600;color:var(--ink2);vertical-align:middle;white-space:nowrap}
 .sv-rows td b{font-size:15px;font-weight:800;color:var(--ink);margin-right:6px}
 .sv-was{font-size:12px;color:var(--mute);font-weight:600;margin-right:6px}
-.sv-view .sv-worst{display:inline-flex;align-items:center;gap:10px;font:inherit;color:inherit;background:none;border:0;padding:2px;border-radius:9px;cursor:pointer}
+.sv-view .sv-worst{display:inline-flex;align-items:center;gap:10px;font:inherit;color:inherit;background:none;border:0;padding:2px;border-radius:9px;cursor:pointer;transition:background .15s ease}
 .sv-worst:hover{background:var(--card2)}
 .sv-worst img{width:48px;height:36px;border-radius:7px;object-fit:cover}
 .sv-worst .tl{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--ink)}
 .tl{display:inline-flex;align-items:center;gap:6px;font-weight:700;color:var(--ink)}
 
 /* diseases found panel */
-.sv-dislist{padding:12px 20px 18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px 20px}
+.sv-dislist{padding:14px 20px 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px 22px}
 .sv-disrow{display:flex;flex-direction:column;gap:6px;min-width:0}
 .sv-disinfo{display:flex;align-items:center;gap:8px;min-width:0;font-size:13.5px}
 .sv-disinfo b{font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sv-discrop{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);color:var(--ink2);flex:none}
 .sv-disnum{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--brown);flex:none}
 .sv-disbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;display:block}
-.sv-disbar>i{display:block;height:100%;border-radius:4px;background:var(--brown)}
+.sv-disbar>i{display:block;height:100%;border-radius:4px;background:var(--brown);transition:width .4s ease}
 html[data-theme=dark] .sv-disnum{color:#E9A47A}
 html[data-theme=dark] .sv-disbar>i{background:#E0844E}
 
