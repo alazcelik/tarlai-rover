@@ -1,0 +1,212 @@
+name: Build and Release tarlAI
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.2.0)'
+        required: true
+        default: 'v0.2.0'
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build-android-and-html:
+    name: Build Android APK & Single-File HTML
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Ensure Android SDK 34 and Build-Tools 34.0.0
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          if [ ! -f "$SDK/platforms/android-34/android.jar" ] || \
+             [ ! -f "$SDK/build-tools/34.0.0/core-lambda-stubs.jar" ] || \
+             [ ! -x "$SDK/build-tools/34.0.0/aapt2" ] || \
+             [ ! -x "$SDK/build-tools/34.0.0/d8" ] || \
+             [ ! -x "$SDK/build-tools/34.0.0/zipalign" ] || \
+             [ ! -x "$SDK/build-tools/34.0.0/apksigner" ]; then
+            SDKMANAGER="$(command -v sdkmanager || find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -n 1)"
+            if [ -z "$SDKMANAGER" ]; then
+              echo "ERROR: sdkmanager not found under $SDK" >&2
+              exit 1
+            fi
+            (yes || true) | "$SDKMANAGER" --sdk_root="$SDK" --licenses >/dev/null
+            (yes || true) | "$SDKMANAGER" --sdk_root="$SDK" "platforms;android-34" "build-tools;34.0.0"
+          fi
+
+      - name: Build APK and single-file HTML bundles
+        run: |
+          cd app
+          chmod +x build.sh
+          ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}" ./build.sh
+
+      - name: Verify Android and HTML deliverables
+        run: |
+          for f in app/dist/tarlAI.apk app/dist/tarlAI-Studio.html app/dist/tarlAI-phone.html; do
+            test -s "$f" || { echo "ERROR: Missing or empty deliverable: $f" >&2; exit 1; }
+          done
+          ls -lh app/dist/tarlAI.apk app/dist/tarlAI-Studio.html app/dist/tarlAI-phone.html
+
+      - name: Upload Android and HTML artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-and-html
+          path: |
+            app/dist/tarlAI.apk
+            app/dist/tarlAI-Studio.html
+            app/dist/tarlAI-phone.html
+          if-no-files-found: error
+          retention-days: 7
+
+  build-windows-exe:
+    name: Build Windows Desktop EXE
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Windows build dependencies
+        run: pip install -r app/windows/requirements.txt
+
+      - name: Build tarlAI-Studio.exe
+        run: python app/windows/build_exe.py
+
+      - name: Verify Windows executable
+        shell: pwsh
+        run: |
+          $exe = "app/dist/tarlAI-Studio.exe"
+          if (-not (Test-Path $exe)) {
+            Write-Error "Missing deliverable: $exe"
+            exit 1
+          }
+          $item = Get-Item $exe
+          if ($item.Length -le 0) {
+            Write-Error "Empty deliverable: $exe"
+            exit 1
+          }
+          Write-Host ("Built {0}: {1:N2} MB ({2} bytes)" -f $item.FullName, ($item.Length / 1MB), $item.Length)
+
+      - name: Upload Windows executable artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: app/dist/tarlAI-Studio.exe
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release
+    needs:
+      - build-android-and-html
+      - build-windows-exe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Android and HTML artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: android-and-html
+          path: release-assets
+
+      - name: Download Windows executable artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-exe
+          path: release-assets
+
+      - name: Verify deliverables and generate SHA256SUMS.txt
+        run: |
+          cd release-assets
+          for f in tarlAI.apk tarlAI-Studio.html tarlAI-phone.html tarlAI-Studio.exe; do
+            test -s "$f" || { echo "ERROR: Missing or empty release asset: $f" >&2; exit 1; }
+          done
+          sha256sum tarlAI.apk tarlAI-Studio.html tarlAI-phone.html tarlAI-Studio.exe > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          TARGET_SHA: ${{ github.sha }}
+        run: |
+          TAG="$(printf '%s' "$TAG" | tr -d '[:space:]')"
+          if [ -z "$TAG" ]; then
+            echo "ERROR: Release tag must not be empty" >&2
+            exit 1
+          fi
+
+          ASSETS=(
+            release-assets/tarlAI.apk
+            release-assets/tarlAI-Studio.html
+            release-assets/tarlAI-phone.html
+            release-assets/tarlAI-Studio.exe
+            release-assets/SHA256SUMS.txt
+          )
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading updated assets..."
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+          else
+            {
+              printf '## tarlAI %s\n\n' "$TAG"
+              cat <<'EOF'
+          ### Deliverables
+          - **`tarlAI.apk`** — Android phone app (Android 8.0 / API 26 or newer). Control the rover over Wi-Fi, watch the live camera feed (with built-in crop-row demo video), inspect field maps and soil readings, and run offline AI leaf-disease diagnosis + Model Library.
+          - **`tarlAI-Studio.exe`** — Standalone Windows 10/11 desktop app (native WebView2 wrapper, no Python or web server setup required).
+          - **`tarlAI-Studio.html`** — Single-file offline tarlAI Studio for any computer (open directly in Chrome, Edge, or Firefox on Windows, macOS, or Linux).
+          - **`tarlAI-phone.html`** — Single-file offline phone app preview for desktop or mobile browsers.
+          - **`SHA256SUMS.txt`** — SHA-256 checksums for verifying all downloads (`sha256sum -c SHA256SUMS.txt`).
+
+          ### Checksums
+          ```
+          EOF
+              cat release-assets/SHA256SUMS.txt
+              printf '```\n'
+            } > "$RUNNER_TEMP/release-notes.md"
+
+            TARGET_ARGS=()
+            if [ "$EVENT_NAME" = "workflow_dispatch" ] && ! git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              TARGET_ARGS=(--target "$TARGET_SHA")
+            fi
+
+            gh release create "$TAG" "${ASSETS[@]}" \
+              --title "tarlAI $TAG" \
+              --notes-file "$RUNNER_TEMP/release-notes.md" \
+              "${TARGET_ARGS[@]}"
+          fi
