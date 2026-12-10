@@ -1,0 +1,82 @@
+** Drc report for /home/user/tarlai-rover/hardware/pcb_design/pcb/v1.2/mock/tarlAI_pcb_v1.2_mock.kicad_pcb **
+** Created on 2026-12-10 05:35:41 **
+
+** Found 24 DRC violations **
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(129.5000 mm, 90.0000 mm): Footprint U2
+[lib_footprint_issues]: The current configuration does not include the library 'tarlai'.
+    Local override; Severity: warning
+    @(147.5000 mm, 125.8000 mm): Footprint U4
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(114.0000 mm, 139.0000 mm): Footprint J11
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_THT'.
+    Local override; Severity: warning
+    @(157.6000 mm, 98.9000 mm): Footprint R1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(124.0000 mm, 119.0800 mm): Footprint J4
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_AMASS'.
+    Local override; Severity: warning
+    @(115.0000 mm, 147.0000 mm): Footprint J7
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(159.5000 mm, 91.6000 mm): Footprint J2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(103.5000 mm, 84.0000 mm): Footprint H1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(110.8700 mm, 75.7300 mm): Footprint J1
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(124.0000 mm, 114.0000 mm): Footprint J3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(139.2500 mm, 112.5000 mm): Footprint C1
+[lib_footprint_issues]: The current configuration does not include the library 'Capacitor_THT'.
+    Local override; Severity: warning
+    @(158.6000 mm, 105.5000 mm): Footprint C3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(166.5000 mm, 146.5000 mm): Footprint H4
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(124.0000 mm, 124.1600 mm): Footprint J5
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(166.5000 mm, 84.0000 mm): Footprint H2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(105.0000 mm, 90.0000 mm): Footprint U1
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_AMASS'.
+    Local override; Severity: warning
+    @(141.0000 mm, 147.0000 mm): Footprint J6
+[lib_footprint_issues]: The current configuration does not include the library 'tarlai'.
+    Local override; Severity: warning
+    @(147.5000 mm, 108.4000 mm): Footprint U3
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(103.5000 mm, 146.5000 mm): Footprint H3
+[lib_footprint_issues]: The current configuration does not include the library 'Resistor_THT'.
+    Local override; Severity: warning
+    @(157.6000 mm, 102.1000 mm): Footprint R2
+[lib_footprint_issues]: The current configuration does not include the library ''.
+    Local override; Severity: warning
+    @(139.2500 mm, 122.0000 mm): Footprint C2
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(114.0000 mm, 133.0000 mm): Footprint J10
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_PinHeader_2.54mm'.
+    Local override; Severity: warning
+    @(102.6000 mm, 133.0000 mm): Footprint J9
+[lib_footprint_issues]: The current configuration does not include the library 'Connector_AMASS'.
+    Local override; Severity: warning
+    @(128.5000 mm, 147.0000 mm): Footprint J8
+
+** Found 0 unconnected pads **
+
+** Found 0 Footprint errors **
+
+** End of Report **

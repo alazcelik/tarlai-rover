@@ -106,9 +106,17 @@ def header(ref, n, x, y, nets, pin_names, title):
 b.Delete(fps.pop('J2'))
 header('J2', 3, 59.5, 41.6, ['GND', 'SOIL_PWR', 'SOIL_AO'], ['GND', 'VCC', 'AO'], 'SOIL (capacitive)')
 # left bottom band, under the tarlAI logo: the three that live outside the chassis
-header('J9', 4, 2.6, 83.0, ['3V3', 'GND', 'SCL', 'SDA'], ['VIN', 'GND', 'SCL', 'SDA'], 'SHT30')
-header('J10', 4, 14.0, 83.0, ['GND', '3V3', 'SCL', 'SDA'], ['GND', 'VCC', 'SCL', 'SDA'], 'OLED')
-header('J11', 4, 2.6, 89.0, ['5V_PI', 'UART_TXD', 'UART_RXD', 'GND'], ['5V', 'RX', 'TX', 'GND'], 'GPS')
+# which header sits where: row 1 (y 83) / row 2 (y 89), left (x 2.6) / right (x 14.0). Picked so the autorouter
+# can reach all of them from the Pi (see mock_route.py); HDR env var only for trying other arrangements.
+SLOTS = {'A': {'J9': (2.6, 83.0), 'J10': (14.0, 83.0), 'J11': (2.6, 89.0)},
+         'B': {'J9': (2.6, 83.0), 'J10': (14.0, 83.0), 'J11': (14.0, 89.0)},
+         'C': {'J11': (2.6, 83.0), 'J9': (2.6, 89.0), 'J10': (14.0, 89.0)},
+         'D': {'J11': (14.0, 83.0), 'J9': (2.6, 89.0), 'J10': (14.0, 89.0)},
+         'E': {'J10': (2.6, 83.0), 'J9': (14.0, 83.0), 'J11': (2.6, 89.0)},
+         'F': {'J11': (2.6, 83.0), 'J10': (2.6, 89.0), 'J9': (14.0, 89.0)}}[os.environ.get('HDR', 'B')]
+header('J9', 4, *SLOTS['J9'], ['3V3', 'GND', 'SCL', 'SDA'], ['VIN', 'GND', 'SCL', 'SDA'], 'SHT30')
+header('J10', 4, *SLOTS['J10'], ['GND', '3V3', 'SCL', 'SDA'], ['GND', 'VCC', 'SCL', 'SDA'], 'OLED')
+header('J11', 4, *SLOTS['J11'], ['5V_PI', 'UART_TXD', 'UART_RXD', 'GND'], ['5V', 'RX', 'TX', 'GND'], 'GPS')
 for pad in fps['J1'].Pads():                                       # Pi UART: pin 8 TXD -> GPS RX, pin 10 RXD <- GPS TX
     if pad.GetNumber() == '8': pad.SetNet(net('UART_TXD'))
     if pad.GetNumber() == '10': pad.SetNet(net('UART_RXD'))
@@ -127,24 +135,32 @@ move('C2', 39.25, 72.0)
 # ---------- 6. XT30s shifted left so the regulators fit (pins: J7 10/15, J8 23.5/28.5, J6 36/41) ----------
 for ref, x in (('J7', 15.0), ('J8', 28.5), ('J6', 41.0)):
     move(ref, x, 97.0)
-# a motor has no + / -, and with the connectors closer together the marks would touch: keep them on the battery only
-for ref in ('J7', 'J8'):
+# a motor has no + / -; the battery's own marks would sit between two connectors, so they are printed above its
+# pins instead (step 7)
+for ref in ('J7', 'J8', 'J6'):
     for it in fps[ref].GraphicalItems():
         if it.GetClass() == 'FP_TEXT' and it.GetText() in ('+', '-'):
             it.SetVisible(False)
 
 # ---------- 7. board texts and logos ----------
 for d in list(b.GetDrawings()):
-    if d.GetClass() != 'PCB_TEXT' or d.GetLayer() != pcbnew.F_SilkS:
+    if d.GetClass() != 'PCB_TEXT':
         continue
     s = d.GetText()
+    if d.GetLayer() == pcbnew.B_SilkS:
+        if 'rover board v1' in s: d.SetText('tarlAI rover board v1.2')
+        continue
+    if d.GetLayer() != pcbnew.F_SilkS:
+        continue
     if s in ('5V PI', '5V SERVOS'):
         b.Delete(d)                                       # now inside the module outlines
     elif s == 'MOTOR LEFT': d.SetPosition(P(12.5, 93.2))
     elif s == 'MOTOR RIGHT': d.SetPosition(P(26.0, 93.2))
-    elif s == 'BATTERY 2S': d.SetPosition(P(38.5, 93.2))
+    elif s == 'BATTERY 2S': d.SetText('BAT'); d.SetPosition(P(38.5, 93.2))
     elif s == 'C1': d.SetPosition(P(35.4, 62.5))
     elif s == 'C2': d.SetPosition(P(35.4, 72.0))
+text('+', 36.0, 93.2, 1.2, bold=True)        # right above the BAT+ pin
+text('-', 41.0, 93.2, 1.2, bold=True)        # right above the GND pin
 # the YK and ANKU logos (silkscreen polygons) move from under the old regulators to between C2 and the XT30s
 for d in b.GetDrawings():
     if d.GetClass() == 'PCB_SHAPE' and d.GetLayer() == pcbnew.F_SilkS and d.GetShape() == pcbnew.SHAPE_T_POLY:
