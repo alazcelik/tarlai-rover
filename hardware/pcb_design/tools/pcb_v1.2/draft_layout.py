@@ -2,7 +2,7 @@
 
 Starts from the v1.1 board, removes all copper (tracks, vias, pours) and:
   - U3/U4: MP1584 spots (~11 x 18 mm) -> MP1484EN modules, 22 x 17 mm each, lying flat, stacked on the right.
-    Pads ASSUMED in the 4 corners, 1.5 mm in from each edge (no drawing exists online): fix MP_PADS once the owner
+    Holes MEASURED from the owner's photo (2 per terminal, 2.54 mm apart); IN/OUT end and +/- still to confirm: fix MP_PADS once the owner
     has measured a real module.
   - J2: 4-pin LM393 socket -> 3-pin male header for the capacitive soil sensor (GND / VCC / AOUT).
   - New male headers (parts that live outside the chassis on jumper wires): SHT30 (VIN GND SCL SDA),
@@ -55,9 +55,16 @@ def move(ref, x, y, angle=None):
         f.SetOrientation(DEG(angle))
 
 # ---------- 2. regulators: MP1484EN 22 x 17 mm, lying flat, IN end left, OUT end right ----------
-MP_W, MP_H, MP_IN = 22.0, 17.0, 1.5        # ASSUMED: pad centres 1.5 mm in from each edge
-MP_PADS = {'1': (MP_IN, MP_IN, 'IN+'), '2': (MP_IN, MP_H - MP_IN, 'IN-'),
-           '3': (MP_W - MP_IN, MP_IN, 'OUT+'), '4': (MP_W - MP_IN, MP_H - MP_IN, 'OUT-')}
+# Measured from the owner's photo (11 Dec 2026, ruler + hole detection): each terminal is a PAIR of holes 2.54 mm
+# apart along the 17 mm side, outer hole centres 18.4 x 13.6 mm apart. Which end is IN and which corner is + is
+# still to be confirmed from the back of the module.
+MP_W, MP_H = 22.0, 17.0
+MP_XI, MP_YI, MP_PITCH = 1.8, 1.7, 2.54     # hole inset from the long / short edges, pitch inside a pair
+def _pair(x, top):
+    y = MP_YI if top else MP_H - MP_YI
+    return [(x, y), (x, y + MP_PITCH if top else y - MP_PITCH)]
+MP_PADS = {'1': (_pair(MP_XI, True), 'IN+'), '2': (_pair(MP_XI, False), 'IN-'),
+           '3': (_pair(MP_W - MP_XI, True), 'OUT+'), '4': (_pair(MP_W - MP_XI, False), 'OUT-')}
 def mp_module(ref, x0, y0, out_net, label):
     b.Delete(fps[ref])
     f = pcbnew.FOOTPRINT(b); f.SetFPID(pcbnew.LIB_ID('tarlai', 'MP1484EN_Module_22x17_Female'))
@@ -65,11 +72,13 @@ def mp_module(ref, x0, y0, out_net, label):
     f.SetValue('MP1484EN 5V ' + label); f.Value().SetLayer(pcbnew.F_Fab)
     L = lambda x, y: pcbnew.VECTOR2I(mm(x), mm(y))
     nets = {'1': 'BAT+', '2': 'GND', '3': out_net, '4': 'GND'}
-    for num, (px, py, name) in MP_PADS.items():
-        p = pcbnew.PAD(f); p.SetNumber(num); p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
-        p.SetShape(pcbnew.PAD_SHAPE_RECT if num == '1' else pcbnew.PAD_SHAPE_CIRCLE)
-        p.SetSize(L(1.7, 1.7)); p.SetDrillSize(L(1.0, 1.0)); p.SetLayerSet(p.PTHMask())
-        p.SetNet(net(nets[num])); f.Add(p); p.SetPos0(L(px, py))
+    for num, (holes, name) in MP_PADS.items():
+        for i, (px, py) in enumerate(holes):
+            p = pcbnew.PAD(f); p.SetNumber(num); p.SetAttribute(pcbnew.PAD_ATTRIB_PTH)
+            p.SetShape(pcbnew.PAD_SHAPE_RECT if (num == '1' and i == 0) else pcbnew.PAD_SHAPE_CIRCLE)
+            p.SetSize(L(1.7, 1.7)); p.SetDrillSize(L(1.0, 1.0)); p.SetLayerSet(p.PTHMask())
+            p.SetNet(net(nets[num])); f.Add(p); p.SetPos0(L(px, py))
+        px, py = holes[0][0], (holes[0][1] + holes[1][1]) / 2
         t = pcbnew.FP_TEXT(f); t.SetText(name); t.SetLayer(pcbnew.F_SilkS)
         t.SetTextSize(L(0.8, 0.8)); t.SetTextThickness(mm(0.13))
         t.SetPos0(L(px + (2.3 if px < MP_W / 2 else -2.5), py)); f.Add(t)
@@ -113,7 +122,7 @@ SLOTS = {'A': {'J9': (2.6, 83.0), 'J10': (14.0, 83.0), 'J11': (2.6, 89.0)},
          'C': {'J11': (2.6, 83.0), 'J9': (2.6, 89.0), 'J10': (14.0, 89.0)},
          'D': {'J11': (14.0, 83.0), 'J9': (2.6, 89.0), 'J10': (14.0, 89.0)},
          'E': {'J10': (2.6, 83.0), 'J9': (14.0, 83.0), 'J11': (2.6, 89.0)},
-         'F': {'J11': (2.6, 83.0), 'J10': (2.6, 89.0), 'J9': (14.0, 89.0)}}[os.environ.get('HDR', 'B')]
+         'F': {'J11': (2.6, 83.0), 'J10': (2.6, 89.0), 'J9': (14.0, 89.0)}}[os.environ.get('HDR', 'E')]
 header('J9', 4, *SLOTS['J9'], ['3V3', 'GND', 'SCL', 'SDA'], ['VIN', 'GND', 'SCL', 'SDA'], 'SHT30')
 header('J10', 4, *SLOTS['J10'], ['GND', '3V3', 'SCL', 'SDA'], ['GND', 'VCC', 'SCL', 'SDA'], 'OLED')
 header('J11', 4, *SLOTS['J11'], ['5V_PI', 'UART_TXD', 'UART_RXD', 'GND'], ['5V', 'RX', 'TX', 'GND'], 'GPS')
@@ -222,6 +231,6 @@ fb = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 
 fr = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 34)
 d.text((60, 20), 'tarlAI board v1.2 - DRAFT (placement only, not routed)', fill='black', font=fb)
 d.text((60, 95), 'yellow lines = connections still to route (ground left out)   grey-green = part outlines', fill='#333', font=fr)
-d.text((60, 140), 'MP1484EN pads are a guess (corners, 1.5 mm in) until a real module is measured', fill='#a00', font=fr)
+d.text((60, 140), 'MP1484EN holes measured from a photo; IN/OUT end and +/- still to confirm', fill='#a00', font=fr)
 canvas.save(PNG, optimize=True)
 print(PNG, canvas.size)
