@@ -2,8 +2,8 @@
 
 Starts from the v1.1 board, removes all copper (tracks, vias, pours) and:
   - U3/U4: MP1584 spots (~11 x 18 mm) -> MP1484EN modules, 22 x 17 mm each, lying flat, stacked on the right.
-    Holes MEASURED from the owner's photo (2 per terminal, 2.54 mm apart); IN/OUT end and +/- still to confirm: fix MP_PADS once the owner
-    has measured a real module.
+    Holes MEASURED from the owner's photo (2 per terminal, 2.54 mm apart); polarity from the printing on its back. Fix MP_PADS if the
+    module ever changes.
   - J2: 4-pin LM393 socket -> 3-pin male header for the capacitive soil sensor (GND / VCC / AOUT).
   - New male headers (parts that live outside the chassis on jumper wires): SHT30 (VIN GND SCL SDA),
     OLED (GND VCC SCL SDA), GPS BZ-181 (5V RX TX GND, to the Pi UART: pin 8 = GPIO14 TXD, pin 10 = GPIO15 RXD).
@@ -56,15 +56,16 @@ def move(ref, x, y, angle=None):
 
 # ---------- 2. regulators: MP1484EN 22 x 17 mm, lying flat, IN end left, OUT end right ----------
 # Measured from the owner's photo (11 Dec 2026, ruler + hole detection): each terminal is a PAIR of holes 2.54 mm
-# apart along the 17 mm side, outer hole centres 18.4 x 13.6 mm apart. Which end is IN and which corner is + is
-# still to be confirmed from the back of the module.
+# apart along the 17 mm side, outer hole centres 18.4 x 13.6 mm apart. Polarity from the printing on the back
+# (OUT- OUT+ | IN- IN+, arrow IN -> OUT): seen from the component side, IN is the SS34 diode end, OUT the "100"
+# inductor end (the front's own + / - marks are at that end), and both minus terminals are on the same long edge.
 MP_W, MP_H = 22.0, 17.0
 MP_XI, MP_YI, MP_PITCH = 1.8, 1.7, 2.54     # hole inset from the long / short edges, pitch inside a pair
 def _pair(x, top):
     y = MP_YI if top else MP_H - MP_YI
     return [(x, y), (x, y + MP_PITCH if top else y - MP_PITCH)]
-MP_PADS = {'1': (_pair(MP_XI, True), 'IN+'), '2': (_pair(MP_XI, False), 'IN-'),
-           '3': (_pair(MP_W - MP_XI, True), 'OUT+'), '4': (_pair(MP_W - MP_XI, False), 'OUT-')}
+MP_PADS = {'1': (_pair(MP_XI, False), 'IN+'), '2': (_pair(MP_XI, True), 'IN-'),
+           '3': (_pair(MP_W - MP_XI, False), 'OUT+'), '4': (_pair(MP_W - MP_XI, True), 'OUT-')}
 def mp_module(ref, x0, y0, out_net, label):
     b.Delete(fps[ref])
     f = pcbnew.FOOTPRINT(b); f.SetFPID(pcbnew.LIB_ID('tarlai', 'MP1484EN_Module_22x17_Female'))
@@ -231,6 +232,6 @@ fb = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 
 fr = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 34)
 d.text((60, 20), 'tarlAI board v1.2 - DRAFT (placement only, not routed)', fill='black', font=fb)
 d.text((60, 95), 'yellow lines = connections still to route (ground left out)   grey-green = part outlines', fill='#333', font=fr)
-d.text((60, 140), 'MP1484EN holes measured from a photo; IN/OUT end and +/- still to confirm', fill='#a00', font=fr)
+d.text((60, 140), 'MP1484EN holes measured from a photo, polarity from its back printing', fill='#a00', font=fr)
 canvas.save(PNG, optimize=True)
 print(PNG, canvas.size)

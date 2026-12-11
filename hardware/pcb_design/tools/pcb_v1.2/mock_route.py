@@ -1,6 +1,6 @@
 """PCB v1.2 MOCK: the draft placement, fully routed, so the board can be looked at and checked as a whole.
 
-NOT FOR ORDERING: the MP1484EN holes come from a photo (IN/OUT and +/- unconfirmed) and the XT30 holes are not yet checked against
+NOT FOR ORDERING: the MP1484EN footprint comes from photos (holes + back printing) and the XT30 holes are not yet checked against
 real parts. Once the owner has measured them: fix MP_PADS in draft_layout.py (and the XT30 footprint if needed),
 re-run draft_layout.py and this script, then check everything four ways as for v1.1.
 
