@@ -54,6 +54,21 @@ def move(ref, x, y, angle=None):
     if angle is not None:
         f.SetOrientation(DEG(angle))
 
+# ---------- 1b. TB6612 breakout: rows measured 16.2 mm apart, not 15.24 ----------
+# Three photo measurements of the owner's modules (ruler and caliper scale, normalised to the 2.54 mm pin pitch)
+# gave 15.97, 16.15 and 16.37 mm between the two 1x8 rows. The female sockets take +/-0.2 mm, so 16.2 is used.
+TB_ROWS = 16.2
+_d = mm(TB_ROWS - 15.24)
+_shift = lambda v: pcbnew.VECTOR2I(v.x + _d, v.y) if v.x > mm(7.7) else (pcbnew.VECTOR2I(v.x + _d // 2, v.y) if v.x > mm(7.5) else v)
+for it in list(fps['U1'].Pads()) + list(fps['U1'].GraphicalItems()):
+    if it.GetClass() == 'PAD':
+        it.SetPos0(_shift(it.GetPos0()))
+    elif it.GetClass() == 'FP_TEXT':
+        it.SetPos0(_shift(it.GetPos0()))
+    else:
+        it.SetStart0(_shift(it.GetStart0())); it.SetEnd0(_shift(it.GetEnd0()))
+    it.SetDrawCoord()
+
 # ---------- 2. regulators: MP1484EN 22 x 17 mm, lying flat, IN end left, OUT end right ----------
 # Measured from the owner's photo (11 Dec 2026, ruler + hole detection): each terminal is a PAIR of holes 2.54 mm
 # apart along the 17 mm side, outer hole centres 18.4 x 13.6 mm apart. Polarity from the printing on the back
